@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蟲誌 BugLog Pro — 日式 Bento 雲端代管版</title>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF9F6',
+            card: '#FFFFFF',
+            borderWarm: '#EAE6DF',
+            bark: '#5C4033',
+            barkMid: '#6F4E37',
+            barkSoft: '#F3EEE8',
+            moss: '#4A7C59',
+            mossSoft: '#EBF3ED',
+            amberCard: '#FEF6E6',
+            amberLine: '#E9D1A7',
+            amberInk: '#9C621B',
+            clay: '#C25B4A',
+            claySoft: '#FBECE9',
+            ink: '#2B241E',
+            inkSub: '#6E6359'
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          },
+          borderRadius: {
+            bento: '20px',
+            tile: '14px'
+          },
+          boxShadow: {
+            bento: '0 4px 18px rgba(92, 64, 51, 0.055)',
+            float: '0 14px 36px rgba(43, 36, 30, 0.16)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --base-font: 15px;
+    }
+    html {
+      font-size: var(--base-font);
+      background-color: #FAF9F6;
+      color: #2B241E;
+      font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      scroll-behavior: smooth;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #FAF9F6;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+    }
+    /* 媽媽安心模式：放大觸控熱區與舒適行距 */
+    body.mom-mode button,
+    body.mom-mode a,
+    body.mom-mode select,
+    body.mom-mode input[type="text"],
+    body.mom-mode input[type="number"],
+    body.mom-mode input[type="date"] {
+      min-height: 44px;
+    }
+    body.mom-mode p,
+    body.mom-mode li {
+      line-height: 1.75;
+    }
+    /* 動畫效果 */
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes slideLeft {
+      from { transform: translateX(36px); opacity: 0.7; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .anim-drawer { animation: slideUp 0.22s ease-out; }
+    @media (min-width: 768px) {
+      .anim-drawer { animation: slideLeft 0.22s ease-out; }
+    }
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .anim-pop { animation: popIn 0.16s ease-out; }
+    /* 族譜樹狀連接線 */
+    .tree-connector {
+      position: relative;
+    }
+    .tree-connector::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -16px;
+      width: 2px;
+      height: 16px;
+      background-color: #CBB8A6;
+      transform: translateX(-50%);
+    }
+    /* 自訂字體滑桿 */
+    input[type="range"].muji-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #E2DBD2;
+      outline: none;
+    }
+    input[type="range"].muji-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #5C4033;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(43, 36, 30, 0.25);
+      cursor: pointer;
+    }
+    input[type="range"].muji-range::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #5C4033;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(43, 36, 30, 0.25);
+      cursor: pointer;
+    }
+    /* 教學篇燈箱拖曳容器 */
+    #guide-lightbox-stage {
+      touch-action: none;
+      cursor: grab;
+    }
+    #guide-lightbox-stage:active {
+      cursor: grabbing;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink antialiased">
+
+  <!-- 頂部固定標頭 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-borderWarm">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-[62px] flex items-center justify-between gap-2">
+      <!-- 品牌與雲端狀態燈號 -->
+      <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="switchTab('home')">
+        <div class="w-9 h-9 rounded-2xl bg-bark text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 2l1.88 1.88"/><path d="M14.12 3.88L16 2"/>
+            <path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/>
+            <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/>
+            <path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/>
+            <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-[15px] tracking-tight truncate">蟲誌 BugLog</span>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 rounded-md bg-barkSoft text-bark text-[10px] font-bold">PRO</span>
+          </div>
+          <div id="header-sync-status" class="text-[11px] font-medium text-inkSub flex items-center gap-1 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-amberInk inline-block"></span>本機儲存
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側工具列：Aa 字體、同步、媽媽安心模式、管理者模式 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Aa 字體快捷選單 -->
+        <div class="relative">
+          <button id="btn-font-quick" type="button" onclick="toggleFontPopover(event)"
+            class="h-9 px-2.5 sm:px-3 rounded-xl border border-borderWarm bg-white hover:bg-barkSoft text-ink font-extrabold text-[13px] flex items-center gap-1 transition shadow-sm"
+            title="調整目前裝置字體大小">
+            <span>Aa</span>
+            <span id="font-quick-label" class="hidden sm:inline text-[11px] font-semibold text-inkSub tabular-nums">18</span>
+          </button>
+          <div id="font-popover" class="hidden fixed sm:absolute right-3 sm:right-0 top-[68px] sm:top-[44px] w-[280px] bg-white rounded-bento border border-borderWarm shadow-float p-4 z-50 anim-pop">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <div class="font-extrabold text-[14px] text-ink">字體大小</div>
+                <div class="text-[11px] text-inkSub">僅套用目前這台裝置</div>
+              </div>
+              <button type="button" onclick="closeFontPopover()" class="w-7 h-7 rounded-full bg-barkSoft text-inkSub flex items-center justify-center text-[12px] font-bold hover:bg-borderWarm">✕</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-paper rounded-tile border border-borderWarm p-1.5 mb-3">
+              <button type="button" onclick="adjustFontSize(-1)" class="w-10 h-9 rounded-lg bg-white border border-borderWarm font-extrabold text-[16px] text-ink hover:bg-barkSoft transition">－</button>
+              <div class="text-center flex-1">
+                <div id="popover-font-px" class="font-extrabold text-[14px] text-ink tabular-nums">18 px</div>
+                <div id="popover-font-pct" class="text-[11px] text-inkSub tabular-nums">120%</div>
+              </div>
+              <button type="button" onclick="adjustFontSize(1)" class="w-10 h-9 rounded-lg bg-white border border-borderWarm font-extrabold text-[16px] text-ink hover:bg-barkSoft transition">＋</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 mb-3">
+              <button type="button" onclick="setFontSize(15)" data-fp="15" class="fp-btn py-2 px-1.5 rounded-xl border border-borderWarm text-[12px] font-bold hover:bg-barkSoft transition">15px</button>
+              <button type="button" onclick="setFontSize(17)" data-fp="17" class="fp-btn py-2 px-1.5 rounded-xl border border-borderWarm text-[12px] font-bold hover:bg-barkSoft transition">17px</button>
+              <button type="button" onclick="setFontSize(18)" data-fp="18" class="fp-btn py-2 px-1.5 rounded-xl border border-borderWarm text-[12px] font-bold hover:bg-barkSoft transition">18px</button>
+              <button type="button" onclick="setFontSize(20)" data-fp="20" class="fp-btn py-2 px-1.5 rounded-xl border border-borderWarm text-[12px] font-bold hover:bg-barkSoft transition">20px</button>
+              <button type="button" onclick="setFontSize(22)" data-fp="22" class="fp-btn py-2 px-1.5 rounded-xl border border-borderWarm text-[12px] font-bold hover:bg-barkSoft transition">22px</button>
+              <button type="button" onclick="resetFontSize()" class="py-2 px-1.5 rounded-xl bg-barkSoft text-bark text-[12px] font-bold hover:bg-borderWarm transition">重設</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 雲端同步 -->
+        <button id="btn-header-sync" type="button" onclick="handleHeaderSync()"
+          class="h-9 px-2.5 sm:px-3 rounded-xl border border-borderWarm bg-white hover:bg-barkSoft text-ink font-bold text-[12px] flex items-center gap-1 transition shadow-sm"
+          title="立即從雲端同步">
+          <svg id="sync-spin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/>
+          </svg>
+          <span class="hidden md:inline">同步</span>
+        </button>
+
+        <!-- 媽媽安心模式 -->
+        <button id="btn-mom-mode" type="button" onclick="toggleMomMode()"
+          class="h-9 px-2.5 sm:px-3 rounded-xl border border-borderWarm bg-white hover:bg-mossSoft text-ink font-bold text-[12px] flex items-center gap-1 transition shadow-sm"
+          title="開啟大字安心模式並置頂幼蟲公母分辨教學篇">
+          <span>👵</span>
+          <span class="hidden lg:inline">媽媽安心模式</span>
+        </button>
+
+        <!-- 管理者模式 -->
+        <button id="btn-admin-mode" type="button" onclick="handleAdminButtonClick()"
+          class="h-9 px-2.5 sm:px-3 rounded-xl border border-borderWarm bg-white hover:bg-barkSoft text-ink font-bold text-[12px] flex items-center gap-1 transition shadow-sm"
+          title="切換管理者模式">
+          <span id="admin-icon">🔒</span>
+          <span id="admin-label" class="hidden sm:inline">管理</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主體架構：iPad／桌機左側固定欄 + 右側主內容區 -->
+  <div class="max-w-[1440px] mx-auto flex min-h-[calc(100vh-62px)]">
+    <!-- 左側固定導覽欄 (>= 768px) -->
+    <aside class="hidden md:flex flex-col w-[264px] shrink-0 bg-white/85 border-r border-borderWarm p-4 gap-5 sticky top-[62px] h-[calc(100vh-62px)] overflow-y-auto">
+      <nav class="flex flex-col gap-1.5" aria-label="主導覽">
+        <div class="px-3 text-[11px] font-bold text-inkSub tracking-wider uppercase mb-1">主要功能</div>
+        <!-- 1. 種類與飼育 -->
+        <button type="button" data-side-tab="home" onclick="switchTab('home')"
+          class="side-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-[14px] font-bold transition">
+          <span class="flex items-center gap-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            種類與飼育
+          </span>
+        </button>
+        <!-- 2. 待換材清單 -->
+        <button type="button" data-side-tab="due" onclick="switchTab('due')"
+          class="side-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-[14px] font-bold transition">
+          <span class="flex items-center gap-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            待換材清單
+          </span>
+          <span id="side-due-badge" class="hidden px-2 py-0.5 rounded-full bg-clay text-white text-[11px] font-extrabold tabular-nums">0</span>
+        </button>
+        <!-- 3. 族譜（嚴格位於 待換材清單 與 雲端與設定 中間） -->
+        <button type="button" data-side-tab="pedigree" onclick="switchTab('pedigree')"
+          class="side-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-[14px] font-bold transition">
+          <span class="flex items-center gap-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/>
+              <path d="M6 8.5v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/><path d="M12 12.5v3"/>
+            </svg>
+            族譜
+          </span>
+        </button>
+        <!-- 4. 雲端與設定 -->
+        <button type="button" data-side-tab="settings" onclick="switchTab('settings')"
+          class="side-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-[14px] font-bold transition">
+          <span class="flex items-center gap-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            雲端與設定
+          </span>
+        </button>
+      </nav>
+
+      <!-- 12 種圖鑑快速切換 -->
+      <div class="border-t border-borderWarm pt-4 flex-1 min-h-0 flex flex-col">
+        <div class="px-3 text-[11px] font-bold text-inkSub tracking-wider uppercase mb-2 flex items-center justify-between">
+          <span>圖鑑快速切換</span>
+          <span id="side-species-count" class="tabular-nums">12</span>
+        </div>
+        <div id="side-species-list" class="flex flex-col gap-1 overflow-y-auto pr-1"></div>
+      </div>
+    </aside>
+
+    <!-- 右側主內容區 -->
+    <main id="main-content" class="flex-1 min-w-0 p-4 sm:p-6 pb-24 md:pb-12"></main>
+  </div>
+
+  <!-- 手機版底部固定 4 格導覽列 (< 768px) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-borderWarm px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))]" aria-label="底部導覽">
+    <div class="grid grid-cols-4 gap-1">
+      <button type="button" data-mob-tab="home" onclick="switchTab('home')"
+        class="mob-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-bold transition">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-0.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="truncate">種類與飼育</span>
+      </button>
+      <button type="button" data-mob-tab="due" onclick="switchTab('due')"
+        class="mob-nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-bold transition">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-0.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span class="truncate">待換材清單</span>
+        <span id="mob-due-badge" class="hidden absolute top-0.5 right-[18%] min-w-[18px] h-[18px] px-1 rounded-full bg-clay text-white text-[10px] font-extrabold flex items-center justify-center tabular-nums">0</span>
+      </button>
+      <button type="button" data-mob-tab="pedigree" onclick="switchTab('pedigree')"
+        class="mob-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-bold transition">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-0.5">
+          <circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/>
+          <path d="M6 8.5v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/><path d="M12 12.5v3"/>
+        </svg>
+        <span class="truncate">族譜</span>
+      </button>
+      <button type="button" data-mob-tab="settings" onclick="switchTab('settings')"
+        class="mob-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-bold transition">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-0.5"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span class="truncate">雲端與設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 滑出抽屜容器 -->
+  <div id="drawer-backdrop" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end md:items-stretch justify-end" onclick="if(event.target===this) closeDrawer()">
+    <div id="drawer-panel" class="w-full md:max-w-[540px] max-h-[92vh] md:max-h-screen md:h-screen bg-paper rounded-t-[24px] md:rounded-t-none md:rounded-l-[24px] shadow-float flex flex-col overflow-hidden anim-drawer"></div>
+  </div>
+
+  <!-- 置中對話框容器 -->
+  <div id="dialog-backdrop" class="hidden fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="if(event.target===this) closeDialog()">
+    <div id="dialog-panel" class="w-full max-w-[420px] bg-white rounded-bento p-5 shadow-float border border-borderWarm anim-pop"></div>
+  </div>
+
+  <!-- 教學篇高清全螢幕放大燈箱（支援 ＋放大 / －縮小 / 重設 / 拖曳檢視） -->
+  <div id="guide-lightbox" class="hidden fixed inset-0 z-[75] bg-black/92 flex flex-col">
+    <div class="flex items-center justify-between gap-2 px-4 py-3 bg-black/60 text-white border-b border-white/15 shrink-0">
+      <div class="min-w-0">
+        <div id="guide-lb-title" class="font-extrabold text-sm sm:text-base truncate">高清圖解檢視</div>
+        <div class="text-[11px] text-white/70">可拖曳平移畫面，使用下方按鈕放大縮小細節</div>
+      </div>
+      <button type="button" onclick="closeGuideLightbox()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+    </div>
+    <div id="guide-lightbox-stage" class="flex-1 overflow-hidden flex items-center justify-center relative select-none p-4">
+      <div id="guide-lb-content" class="transition-transform duration-150 origin-center flex items-center justify-center max-w-full max-h-full"></div>
+    </div>
+    <div class="flex items-center justify-center gap-2.5 px-4 py-3 bg-black/60 border-t border-white/15 shrink-0">
+      <button type="button" onclick="zoomGuideLightbox(-0.35)" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-bold">－ 縮小</button>
+      <span id="guide-lb-zoom" class="text-white text-sm font-bold tabular-nums min-w-[54px] text-center">100%</span>
+      <button type="button" onclick="zoomGuideLightbox(0.35)" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-bold">＋ 放大</button>
+      <button type="button" onclick="resetGuideLightbox()" class="px-3.5 py-2 rounded-xl bg-bark text-white text-sm font-bold">重設</button>
+    </div>
+  </div>
+
+  <!-- 一般照片燈箱 -->
+  <div id="lightbox" class="hidden fixed inset-0 z-[70] bg-black/90 flex items-center justify-center p-4" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="照片預覽" class="max-w-full max-h-[90vh] rounded-2xl object-contain" />
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast-container" class="fixed top-[72px] left-1/2 -translate-x-1/2 z-[80] flex flex-col gap-2 items-center pointer-events-none w-full px-4"></div>
+
+  <script>
+    // =====================================================================
+    // 1. 常數、本地儲存鍵與預設全站 6 大選項庫
+    // =====================================================================
+    const LS_DATA_KEY = 'buglog_pro_v3_state';
+    const LS_GAS_URL_KEY = 'buglog_gas_exec_url';
+    const LS_FONT_KEY = 'buglog_font_size_px';
+    const LS_PIN_KEY = 'buglog_admin_pin';
+    const LS_LAST_SYNC_KEY = 'buglog_last_sync_time';
+    const DEFAULT_ADMIN_PIN = '1234';
+
+    const DEFAULT_OPTIONS = {
+      substrates: ['秀珍菌瓶', '雲芝菌瓶', '發酵木屑'],
+      containers: ['800cc', '1100cc', '1200cc', '1500cc', '2000cc', '5L整理箱', '10L整理箱'],
+      stages: ['L1', 'L2', 'L3', '前蛹', '蛹期', '羽化蟄伏', '成蟲'],
+      genders: ['♂ 公', '♀ 母', '? 未知'],
+      health: ['健康有活力', '食慾旺盛', '準備化蛹', '木屑偏乾', '菌瓶劣化', '蟎蟲觀察'],
+      tags: ['常規換材', '補水調整', '保留舊土', '體重下滑', '轉齡紀錄', '留種觀察']
+    };
+
+    const OPTION_LABELS = {
+      substrates: { title: '食材類型', desc: '換材時可選用的食材按鈕' },
+      containers: { title: '容器容量', desc: '菌瓶與整理箱規格選項' },
+      stages: { title: '齡期階段', desc: '幼蟲至成蟲的階段標籤' },
+      genders: { title: '性別選項', desc: '公、母或未知狀態' },
+      health: { title: '健康狀態', desc: '觀察幼蟲活力與環境狀態' },
+      tags: { title: '換材備註標籤', desc: '快速記重時的常用標籤' }
+    };
+
+    // =====================================================================
+    // 2. 12 種內建台灣與熱門甲蟲完整範本庫
+    // =====================================================================
+    const BUILTIN_SPECIES = [
+      {
+        id: 'sp_metallifer', name: '美他利佛細身鍬形蟲', sci: 'Cyclommatus metallifer finae', jpName: 'メタリフェルホソアカクワガタ',
+        substrate: '發酵木屑', waterCC: '每 1L 木屑約加 80–120 c.c.（捏緊成團、輕碰即散）', temp: '22–25°C', cycleDays: 60,
+        recordSummary: 'BE-KUWA 飼育紀錄達 100mm+ 級距。長顎型關鍵在於 L3 前期穩定溫度與充足空間，避免環境驟變導致早熟短牙化。',
+        steps: [
+          'L1–L2 先用 500–800cc 細粒子發酵木屑穩定飼養，避免過濕發酵。',
+          'L3 轉入 1100–1500cc 容器，底部 1/3 輕度壓實，上層鬆填保留透氣。',
+          '約每 2 個月更換木屑並記錄體重，保留 20% 舊土幫助幼蟲適應。',
+          '接近化蛹停止打擾，確保容器有足夠橫向寬度供長大顎伸展。'
+        ],
+        notes: '細身屬幼蟲成長快，公母羽化時間差明顯（公蟲常比母蟲晚 1–3 個月），繁殖配對時須預留多個批次錯開羽化。'
+      },
+      {
+        id: 'sp_speciosus', name: '大頭細身鍬形蟲（M島）', sci: 'Cyclommatus speciosus anepsius', jpName: 'スペキオススホソアカクワガタ（マライタ島）',
+        substrate: '發酵木屑', waterCC: '每 1L 木屑約加 80–100 c.c.（微濕不積水）', temp: '20–23°C', cycleDays: 60,
+        recordSummary: '產自所羅門群島馬萊塔島（M 島）。飼育經驗強調低溫微粒木屑與極度穩定的濕度，大型公蟲具寬厚大顎與金屬光澤。',
+        steps: [
+          '選用發酵完全的微粒子木屑，確保壓實均勻且無明顯未發酵木塊。',
+          '全程維持 20–23°C 穩定環境，每 2 個月檢查食材劣化與量測體重。',
+          '轉 L3 後提供 1100cc 以上容器，換土時動作輕柔並保留少量舊土。',
+          '末齡出現體色轉黃與停止進食時，靜置陰暗處等待築蛹室。'
+        ],
+        notes: '對高溫與濕度劇烈波動較敏感，夏季建議放置溫控箱中層；羽化後需靜置蟄伏 1–2 個月待鞘翅完全硬化。'
+      },
+      {
+        id: 'sp_dorcus_taiwan', name: '台灣大鍬形蟲', sci: 'Dorcus grandis formosanus', jpName: 'タイワンオオクワガタ',
+        substrate: '秀珍菌瓶', waterCC: '0 c.c.（菌瓶已調好含水率，無需額外加水）', temp: '20–24°C', cycleDays: 90,
+        recordSummary: '公蟲 L3 體重達 30g 左右約對應 75mm、衝破 40g 有望挑戰 80mm+ 級距，關鍵在於前兩瓶菌絲品質與低溫壓制。',
+        steps: [
+          '初齡末至二齡初盡早切入 800cc 寬口秀珍菌瓶，打好前期體型基礎。',
+          '三齡分公母後，公蟲換入 1200–1500cc 重壓菌瓶；母蟲可 800cc 一瓶到底。',
+          '每約 2.5–3 個月或食痕達 2/3 以上更換新菌瓶，入瓶前刮除表面雜菌膜。',
+          '發現幼蟲體色轉黃老熟或築好蛹室後勿強行開挖，靜待羽化與蟄伏。'
+        ],
+        notes: '耐受力佳但怕菌瓶過熱劣化，換瓶前確認新瓶回溫至與室溫一致；成蟲壽命長，具一定攻擊性，配對需防暴母。'
+      },
+      {
+        id: 'sp_schenklingi', name: '長角大鍬形蟲', sci: 'Dorcus schenklingi', jpName: 'シェンクリングオオクワガタ',
+        substrate: '秀珍菌瓶', waterCC: '0 c.c.（使用菌瓶無須額外加水，擦乾瓶壁多餘水氣即可）', temp: '18–22°C', cycleDays: 90,
+        recordSummary: 'BE-KUWA 與日本圖鑑記載大型飼育紀錄可達 90mm+。屬台灣珍貴稀有保育類物種，本圖鑑資料僅供生態研究與合法文獻對照參考。',
+        steps: [
+          '一、二齡即入重壓菌瓶，維持 18–22°C 涼爽環境避免高溫悶熱。',
+          '三齡依體重換入 1200–1500cc 寬口菌瓶，保留少量原穴碎屑安撫幼蟲。',
+          '每約 3 個月檢查食痕與菌絲老化狀態，遇底部出水需提早更換。',
+          '進入前蛹與化蛹階段嚴禁震動或頻繁搬動容器。'
+        ],
+        notes: '注意：台灣野生長角大鍬形蟲屬法定保育類野生動物，請勿任意採集或非法飼養。'
+      },
+      {
+        id: 'sp_mniszechi', name: '雞冠細身赤鍬形蟲', sci: 'Cyclommatus mniszechi', jpName: 'ムニスゼッチホソアカクワガタ',
+        substrate: '發酵木屑', waterCC: '每 1L 木屑約加 80–110 c.c.（若改用雲芝菌瓶則 0 c.c.）', temp: '22–25°C', cycleDays: 60,
+        recordSummary: '大型公蟲具經典「雞冠」分叉大顎，日文紀錄指出以雲芝菌瓶或細微發酵木屑皆可順利羽化出長顎型個體。',
+        steps: [
+          '小型幼蟲先以 500–800cc 細微發酵木屑或雲芝菌瓶單隻飼育。',
+          '約每 2 個月檢查食材消耗與更換，公蟲轉 L3 後可適度加大容器。',
+          '接近化蛹確保水平空間充足，避免大顎頂到瓶壁導致彎曲。',
+          '羽化後靜置蟄伏約 3–4 週，開始進食果凍再移出觀察。'
+        ],
+        notes: '成蟲壽命約 3–6 個月，飼育難度低，適合練習記錄體重曲線與觀察化蛹過程。'
+      },
+      {
+        id: 'sp_motschulskii', name: '高砂鋸鍬形蟲', sci: 'Prosopocoilus motschulskii', jpName: 'タカサゴノコギリクワガタ',
+        substrate: '發酵木屑', waterCC: '每 1L 木屑約加 90–120 c.c.（手捏成團、輕撥即散）', temp: '20–24°C', cycleDays: 60,
+        recordSummary: '台灣原生代表性鋸鍬形蟲，中文飼育資料指出溫控 20–24°C 較容易拉長幼蟲期並羽化出漂亮長牙大型公蟲。',
+        steps: [
+          'L1–L2 先用較細腐朽發酵木屑飼養，L3 公蟲換入 800–1100cc 容器。',
+          '若想嘗試菌瓶（雲芝或老菌較不易拒食），先挖引導洞並填入少量原木屑過渡。',
+          '每約 2 個月更換木屑並記錄體重；春季接近化蛹時多留意雜蟲與木屑狀況。',
+          '羽化後約 1.5 個月過蟄伏期，開吃前切勿打擾。'
+        ],
+        notes: '鋸鍬形蟲蛹室偏脆弱，若遇木屑孳生雜蟲需小心管理；羽化時出現輕微折牙屬正常現象。'
+      },
+      {
+        id: 'sp_antaeus', name: '安達祐實大鍬形蟲', sci: 'Dorcus antaeus', jpName: 'アンタエウスオオクワガタ',
+        substrate: '秀珍菌瓶', waterCC: '0 c.c.（使用菌瓶無須額外加水，嚴防過濕與高溫）', temp: '17–21°C（極關鍵！避免超過 23–25°C）', cycleDays: 120,
+        recordSummary: '日本頂尖飼育紀錄皆強調 17–21°C 極低溫管理與 50–61g 高峰體重，走三至四瓶長週期衝大路線。',
+        steps: [
+          '1 齡/初齡入 1200cc 無添加秀珍菌瓶，全程置於 17–21°C 低溫溫控空間。',
+          '公蟲多走 1200 → 1500 → 1500（或 2000）三至四瓶路線；約 3–4 個月檢查換瓶。',
+          '換瓶時留意體重是否攀升至 50–61g 高峰，並可酌量混回少量舊木屑幫助適應。',
+          '羽化後仍須維持涼爽低溫過蟄伏，避免移至 23°C 以上造成暴斃或提早衰竭。'
+        ],
+        notes: '極度怕熱，夏季溫控不可中斷；公蟲大顎粗壯有力，成蟲期配對務必嚴防攻擊母蟲。'
+      },
+      {
+        id: 'sp_hercules', name: '長戟大兜蟲', sci: 'Dynastes hercules hercules', jpName: 'ヘラクレスオオカブト（原名亜種）',
+        substrate: '發酵木屑', waterCC: '每 1L 木屑約加 100–140 c.c.（濕潤成團絕不滴水）', temp: '20–24°C', cycleDays: 75,
+        recordSummary: '頂尖血統搭配穩定 20–24°C 低溫與階段性增重指標（如 L3 中期破百克），是挑戰 160mm–180mm+ 長胸角的關鍵。',
+        steps: [
+          'L1–L2 先用較小箱穩定培育，確認進食正常後轉入 5L 以上大箱。',
+          'L3 公蟲建議換入 10L 整理箱，底部 1/3 壓實、上層鬆填，避免溫度超過 25°C。',
+          '每 2–3 個月依糞便量更換木屑（保留 1/3 舊土過渡減少緊迫），每次同步秤重。',
+          '體色轉黃準備製作水平大型蛹室時，維持厚土層與穩定濕度，切勿頻繁搬動。'
+        ],
+        notes: '幼蟲期長（約 1.5–2 年），勤記體重曲線、防止木屑發熱酸化與過濕長蟎，即可提高羽化成功率。'
+      },
+      {
+        id: 'sp_ccb', name: '南洋大兜蟲（CCB越南）', sci: 'Chalcosoma chiron belangeri', jpName: 'タイリクコーカサスオオカブト（ベトナム）',
+        substrate: '發酵木屑', waterCC: '每 1L 木屑約加 90–120 c.c.（避免過濕長蟎）', temp: '20–23°C', cycleDays: 60,
+        recordSummary: '越南產大陸南洋大兜（CCB），日本紀錄玩家常重視長角比例與防範三齡末期「上爬暴走」掉克造成短牙化。',
+        steps: [
+          'L1–L2 先以 800–1100cc 容器穩定養育，確認健康與進食狀況。',
+          '公蟲轉 L3 後換入 5L–10L 大容量容器，提供充足深度與涼爽低溫。',
+          '每約 2 個月換土與紀錄體重，觀察末期是否出現頻繁鑽出表面的暴走跡象。',
+          '化蛹前務必壓實底部並降低光線與震動干擾，守住末重提升長角機率。'
+        ],
+        notes: '幼蟲個性較神經質且牙口有力，換土時動作輕柔、勿徒手長時間抓握；公蟲約 70–80g 即有機會羽化出漂亮長角。'
+      },
+      {
+        id: 'sp_goliathus', name: '大王花金龜', sci: 'Goliathus goliatus', jpName: 'ゴライアスオオツノハナムグリ',
+        substrate: '發酵木屑', waterCC: '生長期微濕（約 60–90 c.c./L）；化蛹期改用偏乾黏土/沙土介質', temp: '22–26°C', cycleDays: 21,
+        recordSummary: '世界知名大型花金龜，幼蟲具雜食偏肉食特性，需適度補充蛋白質並特別注意化蛹期製作「土蛋」的濕度控制。',
+        steps: [
+          '容器依體型分級（L1–L2 小杯 → L3 初 800cc → L3 末 2L 左右），避免空間過大找不到食物。',
+          '於洞口適量投餵貓/狗糧補充蛋白，超過 2 天未吃完立刻取出防發霉。',
+          '出現繞圈暴走時，轉移至較乾燥細密的黏土或沙土介質讓其製作薄殼土蛋。',
+          '土蛋切勿倒置或敲破，靜待羽化並自行破蛋而出，成蟲須單獨隔離飼養。'
+        ],
+        notes: '化蛹期是死亡率最高的階段！成蟲喜愛高糖果凍或熟香蕉，飛行能力強，飼養盒蓋子務必扣緊防逃脫。'
+      },
+      {
+        id: 'sp_lucanus_formosanus', name: '台灣深山鍬形蟲', sci: 'Lucanus formosanus', jpName: 'タイワンミヤマクワガタ',
+        substrate: '發酵木屑', waterCC: '每 1L 微粒木屑約加 80–110 c.c.（微濕不積水）', temp: '18–21°C（深山屬極怕熱，低溫管理最重要）', cycleDays: 75,
+        recordSummary: '台灣中低海拔代表深山鍬形蟲。需區分台灣深山 (L. formosanus) 與高砂深山 (L. m. taiwanus)，日文攻略多採微粒木屑低溫壓實法。',
+        steps: [
+          '選用細微粒子發酵木屑（亦可適度混拌少量無肥黑土），底部壓緊。',
+          '全程維持 18–21°C 低溫穩定環境，嚴防夏季高溫導致死亡或提早小型化蛹。',
+          '每約 2–2.5 個月換材並記錄體重變化，動作輕柔減少緊迫。',
+          '羽化後維持安靜低溫過蟄伏期，未完全活躍前勿強行挖出。'
+        ],
+        notes: '深山屬幼蟲期長且怕熱，換土後若遇短暫拒食可維持涼爽避光靜置觀察。'
+      },
+      {
+        id: 'sp_rainbow', name: '彩虹鍬形蟲', sci: 'Phalacrognathus muelleri', jpName: 'ニジイロクワガタ',
+        substrate: '秀珍菌瓶', waterCC: '0 c.c.（使用菌瓶無須額外加水；若用木屑約 80–100 c.c./L）', temp: '20–24°C', cycleDays: 90,
+        recordSummary: 'BE-KUWA 與日本玩家紀錄常達 66–70mm 級距。成蟲金屬光澤極美且壽命長（可達 1–1.5 年），非常適合新手共同觀察記錄。',
+        steps: [
+          '一、二齡切入 800–1100cc 秀珍菌瓶（若以發酵木屑起養再轉菌瓶亦可）。',
+          '公蟲想衝大建議後續換入 1200–1500cc 菌瓶；每約 2.5–3 個月檢查食痕與老菌。',
+          '全程維持 20–24°C 避光環境，避免冷氣出風口直吹造成瓶內過度乾燥。',
+          '羽化後經歷 1 至數個月蟄伏期，期間切勿打擾，成蟲建議單獨盒養。'
+        ],
+        notes: '冬天通常不冬眠，需持續定期更換高蛋白果凍；屬澳洲外來種，請妥善管理切勿任意放生。'
+      }
+    ];
+
+    // =====================================================================
+    // 3. 高精度繁體中文彩色向量 SVG 解剖圖（教學篇雙層備援圖源）
+    // =====================================================================
+    const GUIDE_MEDIA = {
+      diff: {
+        file: './guide_diff.png',
+        title: '圖 1：先分鍬形蟲 vs 兜蟲（看屁股開口方向）',
+        svg: `
+          <svg viewBox="0 0 800 410" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block rounded-tile bg-[#FAF9F6]">
+            <defs>
+              <radialGradient id="larvaBody1" cx="38%" cy="32%" r="70%">
+                <stop offset="0%" stop-color="#FFFDF7"/>
+                <stop offset="60%" stop-color="#F6EBD5"/>
+                <stop offset="100%" stop-color="#E2CEAB"/>
+              </radialGradient>
+              <filter id="softShadow" x="-10%" y="-10%" width="120%" height="125%">
+                <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#5C4033" flood-opacity="0.12"/>
+              </filter>
+            </defs>
+            <!-- 背景標題列 -->
+            <rect x="0" y="0" width="800" height="410" fill="#FAF9F6" rx="16"/>
+            <text x="400" y="38" text-anchor="middle" font-size="22" font-weight="800" fill="#5C4033">第一步：看屁股開口方向（鍬直兜橫）</text>
+
+            <!-- 左卡片：鍬形蟲 -->
+            <rect x="30" y="58" width="355" height="322" rx="20" fill="#FFFFFF" stroke="#EAE6DF" stroke-width="2"/>
+            <rect x="52" y="76" width="118" height="30" rx="15" fill="#EBF3ED"/>
+            <text x="111" y="96" text-anchor="middle" font-size="14" font-weight="800" fill="#4A7C59">鍬形蟲幼蟲</text>
+            <!-- 圓胖奶油白尾端 -->
+            <g filter="url(#softShadow)">
+              <path d="M110,210 C110,130 305,130 305,210 C305,280 265,305 207,305 C150,305 110,280 110,210 Z" fill="url(#larvaBody1)" stroke="#D1B790" stroke-width="2.5"/>
+              <!-- 腹節紋 -->
+              <path d="M126,185 Q207,168 288,185" fill="none" stroke="#DEC8A5" stroke-width="2"/>
+              <path d="M122,220 Q207,205 292,220" fill="none" stroke="#DEC8A5" stroke-width="2"/>
+              <!-- 直向裂縫 (|) 像水餃／桃子 -->
+              <path d="M207,206 Q203,248 207,286" fill="none" stroke="#7A4C32" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M207,206 Q211,248 207,286" fill="none" stroke="#A66E4C" stroke-width="2" stroke-linecap="round"/>
+              <!-- 少許細毛 -->
+              <line x1="158" y1="265" x2="150" y2="275" stroke="#B7926A" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="256" y1="265" x2="264" y2="275" stroke="#B7926A" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <!-- 紅棕強調圈與箭頭 -->
+            <ellipse cx="207" cy="246" rx="34" ry="52" fill="none" stroke="#C25B4A" stroke-width="3" stroke-dasharray="7 5"/>
+            <text x="207" y="340" text-anchor="middle" font-size="22" font-weight="800" fill="#C25B4A">直的（ | ）</text>
+            <text x="207" y="364" text-anchor="middle" font-size="13" font-weight="600" fill="#6E6359">像桃子或水餃一樣，左右兩瓣</text>
+
+            <!-- 右卡片：兜蟲 -->
+            <rect x="415" y="58" width="355" height="322" rx="20" fill="#FFFFFF" stroke="#EAE6DF" stroke-width="2"/>
+            <rect x="437" y="76" width="110" height="30" rx="15" fill="#FEF6E6"/>
+            <text x="492" y="96" text-anchor="middle" font-size="14" font-weight="800" fill="#9C621B">兜蟲幼蟲</text>
+            <!-- 圓胖奶油白尾端 -->
+            <g filter="url(#softShadow)">
+              <path d="M495,210 C495,130 690,130 690,210 C690,280 650,305 592,305 C535,305 495,280 495,210 Z" fill="url(#larvaBody1)" stroke="#D1B790" stroke-width="2.5"/>
+              <path d="M511,185 Q592,168 673,185" fill="none" stroke="#DEC8A5" stroke-width="2"/>
+              <path d="M507,220 Q592,205 677,220" fill="none" stroke="#DEC8A5" stroke-width="2"/>
+              <!-- 橫向微笑裂縫 (—) -->
+              <path d="M542,250 Q592,268 642,250" fill="none" stroke="#7A4C32" stroke-width="5.5" stroke-linecap="round"/>
+              <!-- 稍微多一點的細棕毛 -->
+              <line x1="532" y1="268" x2="522" y2="278" stroke="#8C6239" stroke-width="2" stroke-linecap="round"/>
+              <line x1="548" y1="278" x2="540" y2="290" stroke="#8C6239" stroke-width="2" stroke-linecap="round"/>
+              <line x1="566" y1="286" x2="562" y2="298" stroke="#8C6239" stroke-width="2" stroke-linecap="round"/>
+              <line x1="618" y1="286" x2="622" y2="298" stroke="#8C6239" stroke-width="2" stroke-linecap="round"/>
+              <line x1="636" y1="278" x2="644" y2="290" stroke="#8C6239" stroke-width="2" stroke-linecap="round"/>
+              <line x1="652" y1="268" x2="662" y2="278" stroke="#8C6239" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <!-- 紅棕強調圈 -->
+            <ellipse cx="592" cy="256" rx="64" ry="26" fill="none" stroke="#C25B4A" stroke-width="3" stroke-dasharray="7 5"/>
+            <text x="592" y="340" text-anchor="middle" font-size="22" font-weight="800" fill="#C25B4A">橫的（ — ）</text>
+            <text x="592" y="364" text-anchor="middle" font-size="13" font-weight="600" fill="#6E6359">像微笑嘴巴，周圍細棕毛較明顯</text>
+          </svg>
+        `
+      },
+      stag: {
+        file: './guide_stag.png',
+        title: '圖 2：鍬形蟲分辨公母（看背部尾端有無 2 顆淡黃卵巢）',
+        svg: `
+          <svg viewBox="0 0 800 420" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block rounded-tile bg-[#FAF9F6]">
+            <defs>
+              <linearGradient id="larvaBack" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#E5D1B0"/>
+                <stop offset="50%" stop-color="#FFFDF7"/>
+                <stop offset="100%" stop-color="#E5D1B0"/>
+              </linearGradient>
+              <radialGradient id="ovaryGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#F7DA6B"/>
+                <stop offset="100%" stop-color="#E6B83A"/>
+              </radialGradient>
+            </defs>
+            <rect x="0" y="0" width="800" height="420" fill="#FAF9F6" rx="16"/>
+            <text x="400" y="38" text-anchor="middle" font-size="22" font-weight="800" fill="#5C4033">第二步：鍬形蟲幼蟲背面視角（找淡黃色卵巢）</text>
+
+            <!-- 左卡片：母蟲 -->
+            <rect x="30" y="58" width="355" height="332" rx="20" fill="#FFFFFF" stroke="#EAE6DF" stroke-width="2"/>
+            <rect x="52" y="76" width="96" height="30" rx="15" fill="#FBECE9"/>
+            <text x="100" y="96" text-anchor="middle" font-size="14" font-weight="800" fill="#C25B4A">母蟲 ♀</text>
+            <!-- 較小的頭殼 -->
+            <circle cx="207" cy="116" r="22" fill="#D2894E" stroke="#9B5E2E" stroke-width="2"/>
+            <!-- 身體背面 -->
+            <rect x="163" y="132" width="88" height="178" rx="44" fill="url(#larvaBack)" stroke="#CFB58C" stroke-width="2.5"/>
+            <!-- 腹節線 -->
+            <path d="M167,165 Q207,172 247,165" fill="none" stroke="#DEC7A2" stroke-width="1.8"/>
+            <path d="M165,198 Q207,206 249,198" fill="none" stroke="#DEC7A2" stroke-width="1.8"/>
+            <path d="M165,232 Q207,240 249,232" fill="none" stroke="#DEC7A2" stroke-width="1.8"/>
+            <path d="M169,266 Q207,274 245,266" fill="none" stroke="#DEC7A2" stroke-width="1.8"/>
+            <!-- 兩側氣門（小褐點） -->
+            <circle cx="171" cy="182" r="2.8" fill="#8C5B32"/><circle cx="243" cy="182" r="2.8" fill="#8C5B32"/>
+            <circle cx="170" cy="215" r="2.8" fill="#8C5B32"/><circle cx="244" cy="215" r="2.8" fill="#8C5B32"/>
+            <circle cx="171" cy="249" r="2.8" fill="#8C5B32"/><circle cx="243" cy="249" r="2.8" fill="#8C5B32"/>
+            <!-- 放大圓鏡（聚焦倒數 2~3 節） -->
+            <circle cx="207" cy="252" r="34" fill="rgba(255,253,245,0.55)" stroke="#C25B4A" stroke-width="3"/>
+            <!-- 一對淡黃乳白橢圓卵巢 -->
+            <ellipse cx="192" cy="252" rx="9" ry="12" fill="url(#ovaryGlow)" stroke="#C9961E" stroke-width="1.5"/>
+            <ellipse cx="222" cy="252" rx="9" ry="12" fill="url(#ovaryGlow)" stroke="#C9961E" stroke-width="1.5"/>
+            <!-- 紅棕指標箭頭與說明 -->
+            <line x1="125" y1="226" x2="174" y2="246" stroke="#C25B4A" stroke-width="2.5"/>
+            <text x="115" y="218" text-anchor="middle" font-size="12" font-weight="800" fill="#C25B4A">左右各 1 顆</text>
+            <text x="115" y="234" text-anchor="middle" font-size="12" font-weight="700" fill="#C25B4A">淡黃卵巢</text>
+            <line x1="292" y1="182" x2="249" y2="182" stroke="#6E6359" stroke-width="1.8"/>
+            <text x="302" y="178" font-size="11" font-weight="700" fill="#6E6359">氣門</text>
+            <text x="302" y="192" font-size="10" fill="#6E6359">(呼吸孔)</text>
+
+            <text x="207" y="344" text-anchor="middle" font-size="19" font-weight="800" fill="#C25B4A">有 2 顆淡黃橢圓斑點</text>
+            <text x="207" y="368" text-anchor="middle" font-size="13" font-weight="600" fill="#6E6359">倒數第 2～3 節背部左右對稱</text>
+
+            <!-- 右卡片：公蟲 -->
+            <rect x="415" y="58" width="355" height="332" rx="20" fill="#FFFFFF" stroke="#EAE6DF" stroke-width="2"/>
+            <rect x="437" y="76" width="96" height="30" rx="15" fill="#EBF3ED"/>
+            <text x="485" y="96" text-anchor="middle" font-size="14" font-weight="800" fill="#4A7C59">公蟲 ♂</text>
+            <!-- 明顯較寬大的頭殼 -->
+            <circle cx="592" cy="112" r="28" fill="#C87A3F" stroke="#8C4E22" stroke-width="2.2"/>
+            <text x="655" y="114" font-size="11" font-weight="800" fill="#5C4033">頭通常較寬大</text>
+            <!-- 身體背面 -->
+            <rect x="546" y="134" width="92" height="176" rx="46" fill="url(#larvaBack)" stroke="#CFB58C" stroke-width="2.5"/>
+            <path d="M550,167 Q592,174 634,167" fill="none" stroke="#DEC7A2" stroke-width="1.8"/>
+            <path d="M548,200 Q592,208 636,200" fill="none" stroke="#DEC7A2" stroke-width="1.8"/>
+            <path d="M548,233 Q592,241 636,233" fill="none" stroke="#DEC7A2" stroke-width="1.8"/>
+            <path d="M552,266 Q592,274 632,266" fill="none" stroke="#DEC7A2" stroke-width="1.8"/>
+            <!-- 氣門 -->
+            <circle cx="554" cy="183" r="2.8" fill="#8C5B32"/><circle cx="630" cy="183" r="2.8" fill="#8C5B32"/>
+            <circle cx="553" cy="216" r="2.8" fill="#8C5B32"/><circle cx="631" cy="216" r="2.8" fill="#8C5B32"/>
+            <circle cx="554" cy="249" r="2.8" fill="#8C5B32"/><circle cx="630" cy="249" r="2.8" fill="#8C5B32"/>
+            <!-- 放大圓鏡（乾淨無斑點） -->
+            <circle cx="592" cy="252" r="34" fill="rgba(255,253,245,0.45)" stroke="#4A7C59" stroke-width="3" stroke-dasharray="6 4"/>
+            <text x="592" y="257" text-anchor="middle" font-size="13" font-weight="800" fill="#4A7C59">乾淨無斑點</text>
+
+            <text x="592" y="344" text-anchor="middle" font-size="19" font-weight="800" fill="#4A7C59">無任何淡黃色斑點</text>
+            <text x="592" y="368" text-anchor="middle" font-size="13" font-weight="600" fill="#6E6359">兩側小褐點是氣門，公母都有</text>
+          </svg>
+        `
+      },
+      rhino: {
+        file: './guide_rhino.png',
+        title: '圖 3：兜蟲分辨公母（看肚子倒數第 2 節中央小凹點）',
+        svg: `
+          <svg viewBox="0 0 800 410" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto block rounded-tile bg-[#FAF9F6]">
+            <defs>
+              <radialGradient id="bellyGrad" cx="50%" cy="40%" r="65%">
+                <stop offset="0%" stop-color="#FFFDF7"/>
+                <stop offset="68%" stop-color="#F2E4CB"/>
+                <stop offset="100%" stop-color="#DFC8A2"/>
+              </radialGradient>
+            </defs>
+            <rect x="0" y="0" width="800" height="410" fill="#FAF9F6" rx="16"/>
+            <text x="400" y="38" text-anchor="middle" font-size="22" font-weight="800" fill="#5C4033">第三步：兜蟲幼蟲肚子那面（腹面尾端找小凹點）</text>
+
+            <!-- 左卡片：公蟲 -->
+            <rect x="30" y="58" width="355" height="322" rx="20" fill="#FFFFFF" stroke="#EAE6DF" stroke-width="2"/>
+            <rect x="52" y="76" width="96" height="30" rx="15" fill="#EBF3ED"/>
+            <text x="100" y="96" text-anchor="middle" font-size="14" font-weight="800" fill="#4A7C59">公蟲 ♂</text>
+            <!-- 肚子尾端 -->
+            <path d="M118,125 L296,125 C296,250 264,302 207,302 C150,302 118,250 118,125 Z" fill="url(#bellyGrad)" stroke="#CEB48B" stroke-width="2.5"/>
+            <path d="M122,168 Q207,182 292,168" fill="none" stroke="#DAC39C" stroke-width="2"/>
+            <path d="M126,216 Q207,232 288,216" fill="none" stroke="#DAC39C" stroke-width="2"/>
+            <!-- 橫向微笑肛門線 -->
+            <path d="M164,264 Q207,279 250,264" fill="none" stroke="#7A4C32" stroke-width="5" stroke-linecap="round"/>
+            <text x="310" y="270" font-size="11" font-weight="700" fill="#7A4C32">橫向肛門</text>
+            <!-- 放大圓鏡：倒數第 2 節正中央凹點（赫氏器官） -->
+            <circle cx="207" cy="204" r="30" fill="rgba(255,253,245,0.55)" stroke="#C25B4A" stroke-width="3"/>
+            <ellipse cx="207" cy="204" rx="10" ry="4.5" fill="#9E6240"/>
+            <line x1="200" y1="204" x2="214" y2="204" stroke="#5C311B" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="120" y1="184" x2="177" y2="198" stroke="#C25B4A" stroke-width="2.5"/>
+            <text x="108" y="176" text-anchor="middle" font-size="12" font-weight="800" fill="#C25B4A">正中央有</text>
+            <text x="108" y="191" text-anchor="middle" font-size="12" font-weight="800" fill="#C25B4A">小凹點</text>
+
+            <text x="207" y="340" text-anchor="middle" font-size="19" font-weight="800" fill="#4A7C59">有「小肚臍」凹點</text>
+            <text x="207" y="364" text-anchor="middle" font-size="13" font-weight="600" fill="#6E6359">橫線往上一節（倒數第2節）正中央</text>
+
+            <!-- 右卡片：母蟲 -->
+            <rect x="415" y="58" width="355" height="322" rx="20" fill="#FFFFFF" stroke="#EAE6DF" stroke-width="2"/>
+            <rect x="437" y="76" width="96" height="30" rx="15" fill="#FBECE9"/>
+            <text x="485" y="96" text-anchor="middle" font-size="14" font-weight="800" fill="#C25B4A">母蟲 ♀</text>
+            <!-- 肚子尾端 -->
+            <path d="M503,125 L681,125 C681,250 649,302 592,302 C535,302 503,250 503,125 Z" fill="url(#bellyGrad)" stroke="#CEB48B" stroke-width="2.5"/>
+            <path d="M507,168 Q592,182 677,168" fill="none" stroke="#DAC39C" stroke-width="2"/>
+            <path d="M511,216 Q592,232 673,216" fill="none" stroke="#DAC39C" stroke-width="2"/>
+            <!-- 橫向微笑肛門線 -->
+            <path d="M549,264 Q592,279 635,264" fill="none" stroke="#7A4C32" stroke-width="5" stroke-linecap="round"/>
+            <!-- 放大圓鏡：完全平滑空白 -->
+            <circle cx="592" cy="204" r="30" fill="rgba(255,253,245,0.45)" stroke="#9C621B" stroke-width="3" stroke-dasharray="6 4"/>
+            <text x="592" y="209" text-anchor="middle" font-size="12" font-weight="800" fill="#9C621B">平滑無凹點</text>
+
+            <text x="592" y="340" text-anchor="middle" font-size="19" font-weight="800" fill="#C25B4A">完全平滑空白</text>
+            <text x="592" y="364" text-anchor="middle" font-size="13" font-weight="600" fill="#6E6359">倒數第 2 節正中央沒有小刻痕</text>
+          </svg>
+        `
+      }
+    };
+
+    const GUIDE_QUIZ = [
+      {
+        q: '第 1 題：輕輕把幼蟲屁股朝自己看，發現肛門開口是「橫向的（—）像微笑嘴巴」，這是哪一類幼蟲？',
+        options: ['鍬形蟲幼蟲', '兜蟲幼蟲'],
+        answer: 1,
+        okMsg: '答對了！口訣「鍬直兜橫」，橫向微笑開口的是兜蟲幼蟲（例如長戟大兜、南洋大兜）。',
+        retryMsg: '再想想口訣「鍬直兜橫」喔！橫向的（—）是兜蟲，直向的（|）才是鍬形蟲。'
+      },
+      {
+        q: '第 2 題：確認是「鍬形蟲」幼蟲後，看到背部尾端兩側有「一整排小小的褐色圓點」，那就是卵巢嗎？',
+        options: ['是的，看到兩排就是母蟲', '不是，那是「氣門（呼吸孔）」，公母都有'],
+        answer: 1,
+        okMsg: '超棒！沒有被騙倒！兩側一整排褐點是呼吸用的氣門，真正的卵巢是偏背部、左右各 1 顆「淡黃乳白色」橢圓斑點。',
+        retryMsg: '差一點點～兩側一整排小褐點是氣門（公母每隻都有）；要看「倒數第 2～3 節背部」左右對稱的一對淡黃斑點才是卵巢喔！'
+      },
+      {
+        q: '第 3 題：翻到「兜蟲」幼蟲的肚子那面，在橫向肛門線往上一節（倒數第 2 節）正中央看到一個像小肚臍的凹點，代表牠是？',
+        options: ['公蟲 ♂', '母蟲 ♀'],
+        answer: 0,
+        okMsg: '完全正確！兜蟲公蟲的倒數第 2 節正中央才有那個小凹點（赫氏器官），母蟲那裡是完全平滑的。',
+        retryMsg: '提醒一下喔：有小肚臍凹點的是兜蟲「公蟲 ♂」，「母蟲 ♀」同位置會是完全平滑空白的。'
+      }
+    ];
+
+    // =====================================================================
+    // 4. 初始範例資料（含 3 隻飼育個體範例 + 3 條多代族譜範例）
+    // =====================================================================
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function offsetDate(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function createInitialPedigree() {
+      return {
+        generations: [
+          { id: 'gen_dgf_wf1', speciesId: 'sp_dorcus_taiwan', lineName: '南投埔里經典線', code: 'WF1', order: 1, pairDate: '2022-05-12', eclosionPeriod: '2022–2023', fatherId: '', motherId: '', envSummary: '21°C 低溫 · 秀珍菌瓶 800→1200cc', eggCount: 18, hatchCount: 15, aliveCount: 14, ratioText: '7♂ : 7♀', notes: '範例世代：野外母蟲開挖第一代，胸寬表現穩健。', isDemo: true },
+          { id: 'gen_dgf_f1', speciesId: 'sp_dorcus_taiwan', lineName: '南投埔里經典線', code: 'F1', order: 2, pairDate: '2023-06-03', eclosionPeriod: '2023–2024', fatherId: 'li_dgf_m0', motherId: 'li_dgf_f0', envSummary: '20–22°C 低溫 · 秀珍菌瓶 800→1400cc', eggCount: 24, hatchCount: 20, aliveCount: 18, ratioText: '9♂ : 9♀', notes: '範例世代：導入 20°C 溫控，公蟲高峰體重明顯提升。', isDemo: true },
+          { id: 'gen_dgf_f2', speciesId: 'sp_dorcus_taiwan', lineName: '南投埔里經典線', code: 'F2', order: 3, pairDate: '2024-07-15', eclosionPeriod: '2024–2025', fatherId: 'li_dgf_m1', motherId: 'li_dgf_f1', envSummary: '20°C 溫控 · 秀珍菌瓶 800→1500cc', eggCount: 28, hatchCount: 24, aliveCount: 22, ratioText: '12♂ : 10♀', notes: '範例世代：最大公蟲突破 79.2mm，作為主力種親推進 F3。', isDemo: true },
+          { id: 'gen_dgf_f3', speciesId: 'sp_dorcus_taiwan', lineName: '南投埔里經典線', code: 'F3', order: 4, pairDate: '2025-08-20', eclosionPeriod: '2026 飼育中', fatherId: 'li_dgf_m2', motherId: 'li_dgf_f2', envSummary: '20°C 溫控 · 秀珍/雲芝菌瓶測試', eggCount: 20, hatchCount: 17, aliveCount: 16, ratioText: 'L3 成長中', notes: '範例世代：與 範例-DGF01 雙向連動，可點選查看成長曲線。', isDemo: true },
+          { id: 'gen_dhh_1', speciesId: 'sp_hercules', lineName: 'DHH 長角線', code: 'CBF1', order: 1, pairDate: '2023-03-10', eclosionPeriod: '2024', fatherId: '', motherId: '', envSummary: '22°C 溫控 · 發酵木屑 5L→10L', eggCount: 30, hatchCount: 25, aliveCount: 21, ratioText: '11♂ : 10♀', notes: '範例世代：胸角筆直，選出 158mm 種公。', isDemo: true },
+          { id: 'gen_dhh_2', speciesId: 'sp_hercules', lineName: 'DHH 長角線', code: 'CBF2', order: 2, pairDate: '2024-09-01', eclosionPeriod: '2025–2026', fatherId: 'li_dhh_m1', motherId: 'li_dhh_f1', envSummary: '21–22°C 溫控 · 發酵木屑 10L', eggCount: 22, hatchCount: 18, aliveCount: 16, ratioText: '8♂ : 8♀', notes: '範例世代：羽化出 166.4mm 漂亮長角型公蟲。', isDemo: true }
+        ],
+        lineageIndividuals: [
+          { id: 'li_dgf_m0', generationId: 'gen_dgf_wf1', speciesId: 'sp_dorcus_taiwan', code: 'PL-WF1-M1', name: '埔里元祖公', gender: '♂', adultSize: 72.4, thoraxWidth: 27.5, maxWeight: 26.8, eclosionDate: '2023-03-14', origin: '南投埔里 WF1', status: '留種', fatherId: '', motherId: '', linkedIndId: '', photo: '', note: '範例種公', isDemo: true },
+          { id: 'li_dgf_f0', generationId: 'gen_dgf_wf1', speciesId: 'sp_dorcus_taiwan', code: 'PL-WF1-F1', name: '埔里元祖母', gender: '♀', adultSize: 46.2, thoraxWidth: 19.4, maxWeight: 13.5, eclosionDate: '2023-02-20', origin: '南投埔里 WF1', status: '留種', fatherId: '', motherId: '', linkedIndId: '', photo: '', note: '範例種母', isDemo: true },
+          { id: 'li_dgf_m1', generationId: 'gen_dgf_f1', speciesId: 'sp_dorcus_taiwan', code: 'PL-F1-M3', name: '一號厚胸公', gender: '♂', adultSize: 76.5, thoraxWidth: 29.1, maxWeight: 33.4, eclosionDate: '2024-04-08', origin: '自繁 F1', status: '留種', fatherId: 'li_dgf_m0', motherId: 'li_dgf_f0', linkedIndId: '', photo: '', note: '範例種公', isDemo: true },
+          { id: 'li_dgf_f1', generationId: 'gen_dgf_f1', speciesId: 'sp_dorcus_taiwan', code: 'PL-F1-F2', name: '一號寬腹母', gender: '♀', adultSize: 48.2, thoraxWidth: 20.1, maxWeight: 15.2, eclosionDate: '2024-03-18', origin: '自繁 F1', status: '留種', fatherId: 'li_dgf_m0', motherId: 'li_dgf_f0', linkedIndId: '', photo: '', note: '範例種母', isDemo: true },
+          { id: 'li_dgf_m2', generationId: 'gen_dgf_f2', speciesId: 'sp_dorcus_taiwan', code: 'PL-F2-M1', name: '埔里王 79', gender: '♂', adultSize: 79.2, thoraxWidth: 30.4, maxWeight: 38.4, eclosionDate: '2025-06-11', origin: '自繁 F2', status: '留種', fatherId: 'li_dgf_m1', motherId: 'li_dgf_f1', linkedIndId: '', photo: '', note: '範例種公', isDemo: true },
+          { id: 'li_dgf_f2', generationId: 'gen_dgf_f2', speciesId: 'sp_dorcus_taiwan', code: 'PL-F2-F5', name: '二號菁英母', gender: '♀', adultSize: 49.0, thoraxWidth: 20.5, maxWeight: 16.0, eclosionDate: '2025-05-03', origin: '自繁 F2', status: '留種', fatherId: 'li_dgf_m1', motherId: 'li_dgf_f1', linkedIndId: '', photo: '', note: '範例種母', isDemo: true },
+          { id: 'li_dgf_c3', generationId: 'gen_dgf_f3', speciesId: 'sp_dorcus_taiwan', code: '範例-DGF01', name: 'F3 潛力公', gender: '♂', adultSize: null, thoraxWidth: null, maxWeight: 36.8, eclosionDate: '', origin: '自繁 F3', status: '飼育中', fatherId: 'li_dgf_m2', motherId: 'li_dgf_f2', linkedIndId: 'ind_demo_dgf', photo: '', note: '與飼育模組連動', isDemo: true },
+          { id: 'li_dhh_m1', generationId: 'gen_dhh_1', speciesId: 'sp_hercules', code: 'DHH-C1-M1', name: '長角初代', gender: '♂', adultSize: 158.0, thoraxWidth: 36.2, maxWeight: 118.5, eclosionDate: '2024-06-22', origin: '進口血統', status: '留種', fatherId: '', motherId: '', linkedIndId: '', photo: '', note: '範例種公', isDemo: true },
+          { id: 'li_dhh_f1', generationId: 'gen_dhh_1', speciesId: 'sp_hercules', code: 'DHH-C1-F2', name: '長角母親', gender: '♀', adultSize: 73.5, thoraxWidth: 29.0, maxWeight: 68.0, eclosionDate: '2024-05-10', origin: '進口血統', status: '留種', fatherId: '', motherId: '', linkedIndId: '', photo: '', note: '範例種母', isDemo: true },
+          { id: 'li_dhh_m2', generationId: 'gen_dhh_2', speciesId: 'sp_hercules', code: 'DHH-C2-M2', name: '長角二號 166', gender: '♂', adultSize: 166.4, thoraxWidth: 38.0, maxWeight: 132.4, eclosionDate: '2026-01-19', origin: '自繁 CBF2', status: '留種', fatherId: 'li_dhh_m1', motherId: 'li_dhh_f1', linkedIndId: 'ind_demo_dhh', photo: '', note: '範例種公', isDemo: true }
+        ]
+      };
+    }
+
+    function createInitialState() {
+      return {
+        species: JSON.parse(JSON.stringify(BUILTIN_SPECIES)),
+        options: JSON.parse(JSON.stringify(DEFAULT_OPTIONS)),
+        individuals: [
+          {
+            id: 'ind_demo_dgf', speciesId: 'sp_dorcus_taiwan', code: '範例-DGF01', gender: '♂', stage: 'L3', container: '1500cc', env: '17-21°C 低溫', lastChange: offsetDate(96), isDemo: true,
+            logs: [
+              { id: 'log_1', date: offsetDate(210), stage: 'L2', weight: 14.2, substrate: '秀珍菌瓶', container: '800cc', tags: ['食慾旺盛'], note: '範例紀錄：入瓶適應良好', photo: '' },
+              { id: 'log_2', date: offsetDate(150), stage: 'L3', weight: 29.5, substrate: '秀珍菌瓶', container: '1200cc', tags: ['食慾旺盛'], note: '範例紀錄：順利轉三齡', photo: '' },
+              { id: 'log_3', date: offsetDate(96), stage: 'L3', weight: 36.8, substrate: '雲芝菌瓶', container: '1500cc', tags: ['菌瓶劣化'], note: '範例紀錄：已逾期供測試', photo: '' }
+            ]
+          },
+          {
+            id: 'ind_demo_dhh', speciesId: 'sp_hercules', code: '範例-DHH01', gender: '♂', stage: 'L3', container: '10L整理箱', env: '22-24°C 中低溫', lastChange: offsetDate(42), isDemo: true,
+            logs: [
+              { id: 'log_4', date: offsetDate(165), stage: 'L3', weight: 58.0, substrate: '發酵木屑', container: '5L整理箱', tags: ['食慾旺盛'], note: '範例紀錄：剛轉三齡', photo: '' },
+              { id: 'log_5', date: offsetDate(102), stage: 'L3', weight: 98.4, substrate: '發酵木屑', container: '10L整理箱', tags: ['保留舊土'], note: '範例紀錄：換 10L 大箱', photo: '' },
+              { id: 'log_6', date: offsetDate(42), stage: 'L3', weight: 124.5, substrate: '發酵木屑', container: '10L整理箱', tags: ['食慾旺盛'], note: '範例紀錄：突破百克', photo: '' }
+            ]
+          },
+          {
+            id: 'ind_demo_pm', speciesId: 'sp_rainbow', code: '範例-PM01', gender: '♂', stage: 'L3', container: '1100cc', env: '22-24°C 中低溫', lastChange: offsetDate(86), isDemo: true,
+            logs: [
+              { id: 'log_7', date: offsetDate(160), stage: 'L2', weight: 8.6, substrate: '秀珍菌瓶', container: '800cc', tags: [], note: '範例紀錄：入瓶穩定', photo: '' },
+              { id: 'log_8', date: offsetDate(86), stage: 'L3', weight: 16.4, substrate: '秀珍菌瓶', container: '1100cc', tags: [], note: '範例紀錄：預計 4 天後換瓶', photo: '' }
+            ]
+          }
+        ],
+        pedigree: createInitialPedigree()
+      };
+    }
+
+    // =====================================================================
+    // 5. 全域狀態（教學篇偏好／SVG 模式皆僅存前端，不污染雲端 JSON）
+    // =====================================================================
+    let appData = createInitialState();
+    let ui = {
+      tab: 'home',            // 'home' | 'due' | 'pedigree' | 'settings'
+      speciesViewId: null,
+      indViewId: null,
+      pedSpeciesId: 'all',
+      pedLine: 'all',
+      pedViewMode: 'tree',    // 'tree' | 'timeline'
+      isAdmin: false,
+      momMode: false,
+      prevFontBeforeMom: null,
+      fontSize: 15,
+      gasUrl: '',
+      lastSync: '',
+      syncing: false,
+      dueFilter: 'all',
+      // 教學篇狀態（純靜態前端）
+      guideExpanded: true,
+      guideForceSvg: { diff: false, stag: false, rhino: false },
+      guideLocalPreview: { diff: '', stag: '', rhino: '' },
+      quizAnswers: {}
+    };
+
+    // 燈箱平移與縮放狀態
+    let lbState = { scale: 1, tx: 0, ty: 0, dragging: false, sx: 0, sy: 0, key: null, src: '' };
+
+    // =====================================================================
+    // 6. 工具函式
+    // =====================================================================
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+    function diffDays(dateStr) {
+      if (!dateStr) return 0;
+      const a = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
+      const b = new Date(todayStr() + 'T00:00:00');
+      return isNaN(a) ? 0 : Math.round((b - a) / 86400000);
+    }
+    function getRecommendedFontSize() {
+      return window.innerWidth >= 768 ? 18 : 15;
+    }
+    function showToast(msg, type = 'dark') {
+      const colors = { dark: 'bg-ink text-white', safe: 'bg-moss text-white', warn: 'bg-amberInk text-white', danger: 'bg-clay text-white' };
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-2xl text-[13px] font-bold shadow-float anim-pop max-w-sm text-center ${colors[type] || colors.dark}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.25s';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 260);
+      }, 2500);
+    }
+    function copyText(str, okMsg = '已複製') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(okMsg, 'safe');
+      } catch (e) {
+        showToast('複製失敗，請手動選取', 'danger');
+      }
+    }
+    function compressImage(file, maxW = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    // =====================================================================
+    // 7. 本機儲存與資料正規化（100% 相容舊版 Buglog_JSON_DB）
+    // =====================================================================
+    function normalizeState(raw) {
+      const def = createInitialState();
+      if (!raw || typeof raw !== 'object') return def;
+      const out = {
+        species: Array.isArray(raw.species) && raw.species.length ? raw.species : def.species,
+        options: Object.assign(JSON.parse(JSON.stringify(DEFAULT_OPTIONS)), raw.options || {}),
+        individuals: Array.isArray(raw.individuals) ? raw.individuals : [],
+        pedigree: (raw.pedigree && Array.isArray(raw.pedigree.generations) && Array.isArray(raw.pedigree.lineageIndividuals))
+          ? raw.pedigree
+          : createInitialPedigree()
+      };
+      out.individuals.forEach(ind => {
+        if (!Array.isArray(ind.logs)) ind.logs = [];
+        if (ind.gender === '公') ind.gender = '♂';
+        if (ind.gender === '母') ind.gender = '♀';
+      });
+      return out;
+    }
+    function saveLocal() {
+      try { localStorage.setItem(LS_DATA_KEY, JSON.stringify(appData)); }
+      catch (e) { showToast('本機空間已滿，建議同步或匯出備份', 'warn'); }
+    }
+    function loadLocal() {
+      try {
+        const s = localStorage.getItem(LS_DATA_KEY);
+        if (s) appData = normalizeState(JSON.parse(s));
+      } catch (e) { appData = createInitialState(); }
+    }
+
+    // =====================================================================
+    // 8. 裝置獨立字體大小管理
+    // =====================================================================
+    function applyFontSize(px, persist = true) {
+      const clamped = Math.min(24, Math.max(14, Math.round(Number(px) || getRecommendedFontSize())));
+      ui.fontSize = clamped;
+      document.documentElement.style.setProperty('--base-font', `${clamped}px`);
+      if (persist) localStorage.setItem(LS_FONT_KEY, String(clamped));
+      updateFontUI();
+    }
+    function setFontSize(px) {
+      applyFontSize(px, true);
+      showToast(`字體已設為 ${ui.fontSize}px（僅套用此裝置）`, 'safe');
+    }
+    function adjustFontSize(delta) { setFontSize(ui.fontSize + delta); }
+    function resetFontSize() {
+      const rec = getRecommendedFontSize();
+      localStorage.removeItem(LS_FONT_KEY);
+      applyFontSize(rec, false);
+      showToast(`已重設為裝置建議值 ${rec}px`, 'safe');
+    }
+    function updateFontUI() {
+      const pct = Math.round((ui.fontSize / 15) * 100);
+      const q = document.getElementById('font-quick-label'); if (q) q.textContent = ui.fontSize;
+      const p1 = document.getElementById('popover-font-px'); if (p1) p1.textContent = `${ui.fontSize} px`;
+      const p2 = document.getElementById('popover-font-pct'); if (p2) p2.textContent = `${pct}%`;
+      document.querySelectorAll('.fp-btn').forEach(b => {
+        const act = Number(b.dataset.fp) === ui.fontSize;
+        b.className = `fp-btn py-2 px-1.5 rounded-xl border text-[12px] font-bold transition ${act ? 'bg-bark text-white border-bark' : 'bg-white text-ink border-borderWarm hover:bg-barkSoft'}`;
+      });
+      const sl = document.getElementById('settings-font-slider'); if (sl) sl.value = ui.fontSize;
+      const st = document.getElementById('settings-font-display'); if (st) st.textContent = `${ui.fontSize} px（${pct}%）`;
+    }
+    function toggleFontPopover(e) {
+      e.stopPropagation();
+      document.getElementById('font-popover').classList.toggle('hidden');
+      updateFontUI();
+    }
+    function closeFontPopover() { document.getElementById('font-popover')?.classList.add('hidden'); }
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('font-popover');
+      const btn = document.getElementById('btn-font-quick');
+      if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target) && !btn.contains(e.target)) closeFontPopover();
+    });
+
+    // =====================================================================
+    // 9. 媽媽安心模式 & 管理者模式
+    // =====================================================================
+    function toggleMomMode() {
+      ui.momMode = !ui.momMode;
+      document.body.classList.toggle('mom-mode', ui.momMode);
+      if (ui.momMode) {
+        ui.prevFontBeforeMom = ui.fontSize;
+        ui.guideExpanded = true;
+        if (ui.fontSize < 18) applyFontSize(18, false);
+        showToast('已開啟媽媽安心模式（字大好讀，教學篇置頂）', 'safe');
+      } else {
+        if (ui.prevFontBeforeMom !== null) {
+          const saved = localStorage.getItem(LS_FONT_KEY);
+          applyFontSize(saved ? Number(saved) : ui.prevFontBeforeMom, false);
+          ui.prevFontBeforeMom = null;
+        }
+        showToast('已關閉媽媽安心模式');
+      }
+      renderApp();
+    }
+    function handleAdminButtonClick() {
+      if (ui.isAdmin) { ui.isAdmin = false; showToast('已退出管理者模式'); renderApp(); }
+      else openAdminPinDialog();
+    }
+    function openAdminPinDialog(onOk) {
+      const pin = localStorage.getItem(LS_PIN_KEY) || DEFAULT_ADMIN_PIN;
+      openDialog(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-ink">🔓 進入管理者模式</h3>
+            <button type="button" onclick="closeDialog()" class="w-8 h-8 rounded-full bg-barkSoft text-inkSub font-bold">✕</button>
+          </div>
+          <p class="text-sm text-inkSub">請輸入管理者密碼（預設 <strong class="tabular-nums text-ink">1234</strong>）以編輯種類 SOP、族譜與全站選項庫。</p>
+          <form id="pin-form" class="space-y-3">
+            <input id="pin-input" type="password" inputmode="numeric" placeholder="輸入密碼" class="w-full px-4 py-3 rounded-tile border border-borderWarm bg-paper text-center text-lg font-extrabold tracking-widest focus:outline-none focus:border-bark" />
+            <div class="grid grid-cols-2 gap-2">
+              <button type="submit" class="py-2.5 rounded-tile bg-bark text-white font-bold hover:bg-barkMid transition">解鎖</button>
+              <button type="button" id="btn-quick-unlock" class="py-2.5 rounded-tile bg-barkSoft text-bark font-bold hover:bg-borderWarm transition">一鍵體驗</button>
+            </div>
+          </form>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('pin-input')?.focus(), 80);
+      const unlock = () => { ui.isAdmin = true; closeDialog(); showToast('已進入管理者模式', 'safe'); renderApp(); if (typeof onOk === 'function') onOk(); };
+      document.getElementById('btn-quick-unlock').onclick = unlock;
+      document.getElementById('pin-form').onsubmit = (e) => {
+        e.preventDefault();
+        if (document.getElementById('pin-input').value.trim() === pin) unlock();
+        else showToast('密碼錯誤，預設為 1234', 'danger');
+      };
+    }
+    function requireAdmin(fn) { if (ui.isAdmin) fn(); else openAdminPinDialog(fn); }
+
+    // =====================================================================
+    // 10. Google Apps Script 雲端同步（完全相容 Buglog_JSON_DB）
+    // =====================================================================
+    async function syncFromCloud(showMsg = true) {
+      if (!ui.gasUrl) { if (showMsg) showToast('尚未設定 Google Apps Script /exec 網址', 'warn'); return false; }
+      ui.syncing = true; updateChrome();
+      try {
+        const sep = ui.gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${ui.gasUrl}${sep}action=getState&_t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error(json?.error || '格式錯誤');
+        if (json.state) { appData = normalizeState(json.state); saveLocal(); }
+        const now = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' });
+        ui.lastSync = now; localStorage.setItem(LS_LAST_SYNC_KEY, now);
+        if (showMsg) showToast('已與 Google 試算表完成同步', 'safe');
+        return true;
+      } catch (e) {
+        if (showMsg) showToast('雲端同步失敗，請確認網址與「所有人」權限', 'danger');
+        return false;
+      } finally { ui.syncing = false; renderApp(); }
+    }
+    async function pushToCloud(photoBase64 = '', photoFilename = '') {
+      if (!ui.gasUrl) return { ok: true, offline: true };
+      ui.syncing = true; updateChrome();
+      try {
+        const res = await fetch(ui.gasUrl, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
+          body: JSON.stringify({ action: 'saveState', state: appData, photoBase64, photoFilename })
+        });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error(json?.error || '寫入失敗');
+        const now = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' });
+        ui.lastSync = now; localStorage.setItem(LS_LAST_SYNC_KEY, now);
+        return json;
+      } catch (e) {
+        showToast('雲端寫入失敗，已暫存於本機', 'warn'); return { ok: false };
+      } finally { ui.syncing = false; updateChrome(); }
+    }
+    function handleHeaderSync() {
+      if (!ui.gasUrl) { switchTab('settings'); showToast('請先在此貼上 /exec 網址'); }
+      else syncFromCloud(true);
+    }
+
+    // =====================================================================
+    // 11. 數據計算與導覽
+    // =====================================================================
+    function getSpecies(id) { return appData.species.find(s => s.id === id) || null; }
+    function getIndividual(id) { return appData.individuals.find(i => i.id === id) || null; }
+    function getIndStats(ind) {
+      const logs = [...(ind.logs || [])].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const latest = logs.length ? Number(logs[logs.length - 1].weight) : null;
+      const prev = logs.length > 1 ? Number(logs[logs.length - 2].weight) : null;
+      const delta = (latest !== null && prev !== null) ? Number((latest - prev).toFixed(1)) : null;
+      const sp = getSpecies(ind.speciesId);
+      const cycle = sp ? Number(sp.cycleDays || 60) : 60;
+      const isLarva = ['L1', 'L2', 'L3'].includes(ind.stage);
+      const lastDate = logs.length ? logs[logs.length - 1].date : ind.lastChange;
+      const daysLeft = isLarva ? cycle - diffDays(lastDate) : 9999;
+      return { logs, latest, delta, cycle, daysLeft, isLarva };
+    }
+    function getSpeciesSummary(spId) {
+      const inds = appData.individuals.filter(i => i.speciesId === spId);
+      let overdue = 0, soon = 0, maxWeight = null, maxWeightCode = '', maxGain = null, maxGainCode = '';
+      inds.forEach(ind => {
+        const st = getIndStats(ind);
+        if (st.daysLeft < 0) overdue++;
+        else if (st.daysLeft <= 7) soon++;
+        if (st.latest !== null && (maxWeight === null || st.latest > maxWeight)) { maxWeight = st.latest; maxWeightCode = ind.code; }
+        if (st.delta !== null && st.delta > 0 && (maxGain === null || st.delta > maxGain)) { maxGain = st.delta; maxGainCode = ind.code; }
+      });
+      return { count: inds.length, overdue, soon, maxWeight, maxWeightCode, maxGain, maxGainCode };
+    }
+    function getGlobalOverdueCount() { return appData.individuals.filter(i => getIndStats(i).daysLeft < 0).length; }
+    function getDuePill(daysLeft) {
+      if (daysLeft === 9999) return `<span class="px-2.5 py-0.5 rounded-full bg-barkSoft text-inkSub text-xs font-bold">非幼蟲期</span>`;
+      if (daysLeft < 0) return `<span class="px-2.5 py-0.5 rounded-full bg-claySoft text-clay text-xs font-bold tabular-nums">已逾期 ${Math.abs(daysLeft)} 天</span>`;
+      if (daysLeft === 0) return `<span class="px-2.5 py-0.5 rounded-full bg-claySoft text-clay text-xs font-bold">今日到期</span>`;
+      if (daysLeft <= 7) return `<span class="px-2.5 py-0.5 rounded-full bg-amberCard text-amberInk border border-amberLine text-xs font-bold tabular-nums">${daysLeft} 天後到期</span>`;
+      return `<span class="px-2.5 py-0.5 rounded-full bg-mossSoft text-moss text-xs font-bold tabular-nums">還有 ${daysLeft} 天</span>`;
+    }
+    function getGen(id) { return appData.pedigree.generations.find(g => g.id === id) || null; }
+    function getLineageInd(id) { return appData.pedigree.lineageIndividuals.find(i => i.id === id) || null; }
+    function getChildrenOf(liId) { return appData.pedigree.lineageIndividuals.filter(c => c.fatherId === liId || c.motherId === liId); }
+
+    function switchTab(tab) {
+      ui.tab = tab;
+      if (tab === 'home') { ui.speciesViewId = null; ui.indViewId = null; }
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function openSpecies(spId) { ui.tab = 'home'; ui.speciesViewId = spId; ui.indViewId = null; renderApp(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function openIndividual(indId) { const ind = getIndividual(indId); if (!ind) return; ui.tab = 'home'; ui.speciesViewId = ind.speciesId; ui.indViewId = indId; renderApp(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    function updateChrome() {
+      const stEl = document.getElementById('header-sync-status');
+      if (stEl) {
+        if (ui.syncing) stEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-bark animate-pulse inline-block"></span>同步中...`;
+        else if (ui.gasUrl) stEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-moss inline-block"></span>已連線雲端${ui.lastSync ? ` (${esc(ui.lastSync)})` : ''}`;
+        else stEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amberInk inline-block"></span>本機儲存`;
+      }
+      document.getElementById('sync-spin-icon')?.classList.toggle('animate-spin', ui.syncing);
+
+      const momBtn = document.getElementById('btn-mom-mode');
+      if (momBtn) momBtn.className = `h-9 px-2.5 sm:px-3 rounded-xl border font-bold text-[12px] flex items-center gap-1 transition shadow-sm ${ui.momMode ? 'bg-mossSoft text-moss border-moss/40' : 'bg-white text-ink border-borderWarm hover:bg-mossSoft'}`;
+
+      const admBtn = document.getElementById('btn-admin-mode');
+      if (admBtn) {
+        document.getElementById('admin-icon').textContent = ui.isAdmin ? '🛠️' : '🔒';
+        document.getElementById('admin-label').textContent = ui.isAdmin ? '管理者' : '管理';
+        admBtn.className = `h-9 px-2.5 sm:px-3 rounded-xl border font-bold text-[12px] flex items-center gap-1 transition shadow-sm ${ui.isAdmin ? 'bg-bark text-white border-bark' : 'bg-white text-ink border-borderWarm hover:bg-barkSoft'}`;
+      }
+
+      const ov = getGlobalOverdueCount();
+      ['side-due-badge', 'mob-due-badge'].forEach(id => {
+        const b = document.getElementById(id); if (!b) return;
+        b.textContent = ov; b.classList.toggle('hidden', ov === 0);
+      });
+
+      document.querySelectorAll('.side-nav-btn').forEach(b => {
+        const act = b.dataset.sideTab === ui.tab;
+        b.className = `side-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-[14px] font-bold transition ${act ? 'bg-barkSoft text-bark' : 'text-inkSub hover:bg-paper hover:text-ink'}`;
+      });
+      document.querySelectorAll('.mob-nav-btn').forEach(b => {
+        const act = b.dataset.mobTab === ui.tab;
+        b.className = `mob-nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-bold transition ${act ? 'text-bark bg-barkSoft' : 'text-inkSub'}`;
+      });
+
+      document.getElementById('side-species-count').textContent = appData.species.length;
+      const sideList = document.getElementById('side-species-list');
+      if (sideList) {
+        sideList.innerHTML = appData.species.map(sp => {
+          const sum = getSpeciesSummary(sp.id);
+          const act = ui.tab === 'home' && ui.speciesViewId === sp.id;
+          return `
+            <button type="button" onclick="openSpecies('${esc(sp.id)}')"
+              class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-[13px] font-semibold transition ${act ? 'bg-bark text-white shadow-sm' : 'text-inkSub hover:bg-paper hover:text-ink'}">
+              <span class="flex items-center gap-1.5 min-w-0">
+                ${sum.overdue > 0 ? `<span class="w-1.5 h-1.5 rounded-full ${act ? 'bg-white' : 'bg-clay'} shrink-0"></span>` : ''}
+                <span class="truncate">${esc(sp.name)}</span>
+              </span>
+              <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold tabular-nums shrink-0 ${act ? 'bg-white/20 text-white' : 'bg-paper text-inkSub'}">${sum.count}</span>
+            </button>
+          `;
+        }).join('');
+      }
+      updateFontUI();
+    }
+
+    function renderApp() {
+      updateChrome();
+      const main = document.getElementById('main-content');
+      if (ui.tab === 'due') renderDuePage(main);
+      else if (ui.tab === 'pedigree') renderPedigreePage(main);
+      else if (ui.tab === 'settings') renderSettingsPage(main);
+      else {
+        if (ui.indViewId) renderIndividualPage(main, ui.indViewId);
+        else if (ui.speciesViewId) renderSpeciesDetailPage(main, ui.speciesViewId);
+        else renderHomeOverview(main);
+      }
+    }
+
+    // =====================================================================
+    // 12. 首頁、種類詳情、個體曲線、待換材清單
+    // =====================================================================
+    function renderHomeOverview(container) {
+      const ov = getGlobalOverdueCount();
+      container.innerHTML = `
+        <div class="space-y-6">
+          <section class="grid grid-cols-2 gap-3.5 sm:gap-5">
+            <div class="bg-card rounded-bento p-5 sm:p-6 border border-borderWarm shadow-bento flex flex-col justify-between">
+              <div class="text-sm font-bold text-inkSub">總飼養數量</div>
+              <div class="flex items-baseline gap-1.5 mt-3">
+                <span class="text-4xl sm:text-5xl font-extrabold text-ink tabular-nums leading-none">${appData.individuals.length}</span>
+                <span class="text-sm font-bold text-inkSub">隻</span>
+              </div>
+              <div class="text-xs text-inkSub mt-2">共 ${appData.species.length} 種圖鑑</div>
+            </div>
+            <button type="button" onclick="switchTab('due')"
+              class="text-left rounded-bento p-5 sm:p-6 border shadow-bento flex flex-col justify-between transition active:scale-[0.98] ${ov > 0 ? 'bg-claySoft border-clay/30' : 'bg-card border-borderWarm hover:bg-mossSoft/40'}">
+              <div class="flex items-center justify-between w-full">
+                <span class="text-sm font-bold ${ov > 0 ? 'text-clay' : 'text-inkSub'}">已逾期換材</span>
+                <span class="text-xs font-bold ${ov > 0 ? 'text-clay' : 'text-inkSub'}">查看 ›</span>
+              </div>
+              <div class="flex items-baseline gap-1.5 mt-3">
+                <span class="text-4xl sm:text-5xl font-extrabold tabular-nums leading-none ${ov > 0 ? 'text-clay' : 'text-moss'}">${ov}</span>
+                <span class="text-sm font-bold ${ov > 0 ? 'text-clay/80' : 'text-inkSub'}">隻</span>
+              </div>
+              <div class="text-xs font-semibold mt-2 ${ov > 0 ? 'text-clay' : 'text-moss'}">${ov > 0 ? '點此立即處理換材' : '目前全部在安全期'}</div>
+            </button>
+          </section>
+
+          <section class="space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <h1 class="text-lg font-extrabold text-ink">昆蟲種類圖鑑</h1>
+              ${ui.isAdmin ? `<button type="button" onclick="openSpeciesDrawer()" class="px-3.5 py-2 rounded-xl bg-bark text-white text-xs font-bold hover:bg-barkMid shadow-sm">＋ 新增種類</button>` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${appData.species.map(sp => {
+                const sum = getSpeciesSummary(sp.id);
+                return `
+                  <button type="button" onclick="openSpecies('${esc(sp.id)}')"
+                    class="group text-left bg-card hover:bg-barkSoft/50 rounded-bento p-5 border border-borderWarm hover:border-bark/35 shadow-bento transition active:scale-[0.99] flex flex-col justify-between gap-4">
+                    <div class="flex items-start justify-between gap-2 w-full">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          <span class="font-extrabold text-lg text-ink group-hover:text-bark transition truncate">${esc(sp.name)}</span>
+                          ${sum.overdue > 0 ? `<span class="w-2.5 h-2.5 rounded-full bg-clay shrink-0"></span>` : ''}
+                        </div>
+                        <div class="text-xs italic text-inkSub truncate mt-1">${esc(sp.sci || '')}</div>
+                      </div>
+                      <span class="w-8 h-8 rounded-full bg-paper group-hover:bg-bark group-hover:text-white flex items-center justify-center text-inkSub font-bold shrink-0 transition">›</span>
+                    </div>
+                    <div class="flex items-center justify-between w-full pt-2 border-t border-borderWarm">
+                      <span class="text-xs font-bold text-inkSub tabular-nums">飼養中 <strong class="text-ink">${sum.count}</strong> 隻</span>
+                      ${sum.overdue > 0 ? `<span class="px-2 py-0.5 rounded-full bg-claySoft text-clay text-xs font-bold tabular-nums">逾期 ${sum.overdue}</span>` : `<span class="text-xs text-inkSub">進入 ›</span>`}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderSpeciesDetailPage(container, spId) {
+      const sp = getSpecies(spId); if (!sp) { switchTab('home'); return; }
+      const sum = getSpeciesSummary(sp.id);
+      const inds = appData.individuals.filter(i => i.speciesId === sp.id).sort((a, b) => getIndStats(a).daysLeft - getIndStats(b).daysLeft);
+      const qZh = encodeURIComponent(`${sp.name} 飼育 紀錄 體型`);
+      const qJa = encodeURIComponent(`${sp.jpName || sp.sci || sp.name} 飼育 ギネス レコード`);
+      const qEn = encodeURIComponent(`${sp.sci || sp.name} breeding record care guide`);
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1.5">
+              <button type="button" onclick="switchTab('home')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-borderWarm text-xs font-bold text-inkSub hover:text-ink shadow-sm">← 返回首頁</button>
+              <h1 class="text-2xl font-extrabold text-ink">${esc(sp.name)}</h1>
+              <div class="text-xs text-inkSub"><span class="italic">${esc(sp.sci || '')}</span>${sp.jpName ? ` · ${esc(sp.jpName)}` : ''}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="ui.pedSpeciesId='${esc(sp.id)}';ui.pedLine='all';switchTab('pedigree')" class="px-3.5 py-2 rounded-xl bg-barkSoft text-bark text-xs font-bold hover:bg-borderWarm">🌳 本種族譜</button>
+              ${ui.isAdmin ? `<button type="button" onclick="openSpeciesDrawer('${esc(sp.id)}')" class="px-3.5 py-2 rounded-xl bg-white border border-borderWarm text-xs font-bold">✏️ 編輯 SOP</button>` : ''}
+            </div>
+          </div>
+
+          <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento">
+              <div class="text-xs font-bold text-inkSub">本種飼養個體</div>
+              <div class="flex items-baseline gap-1.5 mt-2"><span class="text-4xl font-extrabold text-ink tabular-nums">${sum.count}</span><span class="text-sm font-bold text-inkSub">隻</span></div>
+              <div class="flex items-center gap-2 mt-2 text-xs font-semibold tabular-nums">
+                <span class="${sum.overdue > 0 ? 'text-clay' : 'text-moss'}">已逾期 ${sum.overdue} 隻</span>
+                <span class="text-borderWarm">|</span>
+                <span class="${sum.soon > 0 ? 'text-amberInk' : 'text-inkSub'}">7 天內到期 ${sum.soon} 隻</span>
+              </div>
+            </div>
+            <div class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento">
+              <div class="text-xs font-bold text-inkSub">成長紀錄焦點 · 目前最大體重</div>
+              <div class="flex items-baseline gap-2 mt-2">
+                <span class="text-4xl font-extrabold text-barkMid tabular-nums">${sum.maxWeight !== null ? `${sum.maxWeight} g` : '--'}</span>
+                ${sum.maxWeightCode ? `<span class="text-xs font-bold text-inkSub">${esc(sum.maxWeightCode)}</span>` : ''}
+              </div>
+              <div class="mt-2">
+                ${sum.maxGain !== null
+                  ? `<span class="inline-flex px-2.5 py-0.5 rounded-full bg-mossSoft text-moss text-xs font-bold tabular-nums">近期最大單次增重 +${sum.maxGain} g（${esc(sum.maxGainCode)}）</span>`
+                  : `<span class="text-xs text-inkSub">尚無兩次以上體重紀錄</span>`}
+              </div>
+            </div>
+          </section>
+
+          <details open class="bg-card rounded-bento border border-borderWarm shadow-bento overflow-hidden">
+            <summary class="px-5 py-3.5 bg-barkSoft/70 font-extrabold text-sm text-bark cursor-pointer flex items-center justify-between">
+              <span>🏆 紀錄參考與中／日／英飼養文章</span>
+              <span class="text-xs font-semibold text-inkSub">展開／收合</span>
+            </summary>
+            <div class="p-5 space-y-3">
+              <p class="text-sm text-ink leading-relaxed">${esc(sp.recordSummary || '暫無摘要，請使用下方真實 Google 搜尋按鈕查詢。')}</p>
+              <div class="flex flex-wrap gap-2">
+                <a href="https://www.google.com/search?q=${qZh}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-mossSoft text-moss text-xs font-bold">🔍 中文 Google 搜尋 ↗</a>
+                <a href="https://www.google.com/search?q=${qJa}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-claySoft text-clay text-xs font-bold">🔍 日文 Google 搜尋 ↗</a>
+                <a href="https://www.google.com/search?q=${qEn}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-paper border border-borderWarm text-ink text-xs font-bold">🔍 英文 Google 搜尋 ↗</a>
+              </div>
+            </div>
+          </details>
+
+          <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento"><div class="text-xs font-bold text-inkSub">🪵 建議食材</div><div class="text-base font-extrabold text-ink mt-1.5">${esc(sp.substrate)}</div></div>
+            <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento"><div class="text-xs font-bold text-inkSub">💧 加水量 (c.c.)</div><div class="text-sm font-extrabold text-bark mt-1.5 leading-snug">${esc(sp.waterCC)}</div></div>
+            <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento"><div class="text-xs font-bold text-inkSub">🌡️ 飼育溫度</div><div class="text-sm font-extrabold text-ink mt-1.5 leading-snug">${esc(sp.temp)}</div></div>
+            <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento"><div class="text-xs font-bold text-inkSub">⏱️ 換材週期</div><div class="text-base font-extrabold text-ink mt-1.5 tabular-nums">${Number(sp.cycleDays || 60)} 天</div></div>
+          </section>
+
+          <section class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento space-y-3">
+            <h2 class="text-base font-extrabold text-ink">📋 更換木屑／換菌瓶操作步驟</h2>
+            <ol class="space-y-2.5">
+              ${(sp.steps || []).map((s, i) => `
+                <li class="flex items-start gap-3 p-3 rounded-tile bg-paper border border-borderWarm/70">
+                  <span class="w-6 h-6 rounded-full bg-bark text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">${i + 1}</span>
+                  <span class="text-sm text-ink leading-relaxed">${esc(s)}</span>
+                </li>
+              `).join('')}
+            </ol>
+          </section>
+
+          <section class="bg-amberCard rounded-bento p-5 border border-amberLine shadow-bento space-y-1.5">
+            <div class="text-sm font-extrabold text-amberInk">⚠️ 飼養注意事項與備註</div>
+            <p class="text-sm text-ink leading-relaxed whitespace-pre-line">${esc(sp.notes || '尚無備註。')}</p>
+          </section>
+
+          <section class="space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-lg font-extrabold text-ink">本種個體清單 (${inds.length})</h2>
+              <button type="button" onclick="openNewIndividualDrawer('${esc(sp.id)}')" class="px-3.5 py-2 rounded-xl bg-bark text-white text-xs font-bold shadow-sm">＋ 新增個體</button>
+            </div>
+            ${inds.length === 0
+              ? `<div class="bg-card rounded-bento p-8 text-center border border-borderWarm text-sm text-inkSub">尚無飼育中個體。</div>`
+              : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${inds.map(renderIndividualCard).join('')}</div>`}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderIndividualCard(ind) {
+      const st = getIndStats(ind);
+      return `
+        <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-extrabold text-base text-ink tabular-nums">${esc(ind.code)}</span>
+                ${ind.isDemo ? `<span class="px-1.5 py-0.5 rounded bg-barkSoft text-bark text-[10px] font-bold">範例</span>` : ''}
+                <span class="px-2 py-0.5 rounded-full bg-paper text-inkSub text-xs font-bold">${esc(ind.gender || '?')}</span>
+                <span class="px-2 py-0.5 rounded-full bg-barkSoft text-bark text-xs font-bold">${esc(ind.stage)}</span>
+              </div>
+              <div class="text-xs text-inkSub mt-1.5">📦 ${esc(ind.container || '-')} · ${esc(ind.env || '-')}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-2xl font-extrabold text-barkMid tabular-nums leading-none">${st.latest !== null ? `${st.latest}g` : '--'}</div>
+              ${st.delta !== null ? `<div class="text-xs font-bold tabular-nums mt-1 ${st.delta > 0 ? 'text-moss' : 'text-amberInk'}">${st.delta > 0 ? `+${st.delta}g` : `${st.delta}g`}</div>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-paper">${getDuePill(st.daysLeft)}</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openQuickLogDrawer('${esc(ind.id)}')" class="py-2 rounded-xl bg-bark text-white text-xs font-bold">＋ 記重換材</button>
+            <button type="button" onclick="openIndividual('${esc(ind.id)}')" class="py-2 rounded-xl bg-barkSoft text-bark text-xs font-bold">曲線與紀錄</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderIndividualPage(container, indId) {
+      const ind = getIndividual(indId); if (!ind) { switchTab('home'); return; }
+      const sp = getSpecies(ind.speciesId);
+      const st = getIndStats(ind);
+      const rev = [...st.logs].reverse();
+      const pedMatch = appData.pedigree.lineageIndividuals.find(li => li.linkedIndId === ind.id);
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="openSpecies('${esc(ind.speciesId)}')" class="px-3 py-1.5 rounded-xl bg-white border border-borderWarm text-xs font-bold text-inkSub shadow-sm">← 返回 ${sp ? esc(sp.name) : ''}</button>
+            <div class="flex items-center gap-2">
+              ${pedMatch ? `<button type="button" onclick="jumpToPedigreeIndividual('${esc(pedMatch.id)}')" class="px-3 py-1.5 rounded-xl bg-barkSoft text-bark text-xs font-bold">🌳 查看族譜</button>` : ''}
+              ${ui.isAdmin && !ui.momMode ? `<button type="button" onclick="confirmDeleteInd('${esc(ind.id)}')" class="px-3 py-1.5 rounded-xl bg-claySoft text-clay text-xs font-bold">刪除</button>` : ''}
+            </div>
+          </div>
+
+          <section class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-2xl font-extrabold text-ink tabular-nums">${esc(ind.code)}</h1>
+                <span class="px-2 py-0.5 rounded-full bg-paper text-inkSub text-xs font-bold">${esc(ind.gender || '?')}</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-barkSoft text-bark text-xs font-bold">${esc(ind.stage)}</span>
+                ${getDuePill(st.daysLeft)}
+              </div>
+              <div class="text-xs text-inkSub mt-1.5">${sp ? esc(sp.name) : ''} · 📦 ${esc(ind.container || '-')} · ${esc(ind.env || '-')}</div>
+            </div>
+            <button type="button" onclick="openQuickLogDrawer('${esc(ind.id)}')" class="px-4 py-2.5 rounded-xl bg-bark text-white text-sm font-bold shadow-sm">＋ 換材／記重</button>
+          </section>
+
+          <section class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento space-y-3">
+            <div class="flex items-center justify-between"><h2 class="text-base font-extrabold text-ink">📈 體重成長曲線</h2><span class="text-sm font-extrabold text-barkMid tabular-nums">${st.latest !== null ? `最新 ${st.latest} g` : '--'}</span></div>
+            ${renderWeightChartSVG(st.logs)}
+          </section>
+
+          <section class="space-y-3">
+            <h2 class="text-base font-extrabold text-ink">🪵 換材紀錄 (${rev.length})</h2>
+            ${rev.length === 0 ? `<div class="bg-card rounded-bento p-6 text-center text-sm text-inkSub border border-borderWarm">尚無紀錄</div>` :
+              rev.map((l, idx) => {
+                const prev = rev[idx + 1];
+                const d = prev ? Number((Number(l.weight) - Number(prev.weight)).toFixed(1)) : null;
+                return `
+                  <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2"><span class="font-bold text-sm tabular-nums">${esc(l.date)}</span><span class="px-2 py-0.5 rounded-full bg-barkSoft text-bark text-xs font-bold">${esc(l.stage)}</span></div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-lg font-extrabold text-barkMid tabular-nums">${esc(l.weight)}g</span>
+                        ${d !== null ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold tabular-nums ${d >= 0 ? 'bg-mossSoft text-moss' : 'bg-amberCard text-amberInk'}">${d >= 0 ? `+${d}` : d}g</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="text-xs text-inkSub">🪵 ${esc(l.substrate || '-')} · 📦 ${esc(l.container || '-')}</div>
+                    ${l.note ? `<div class="text-sm text-ink bg-paper p-2.5 rounded-xl">${esc(l.note)}</div>` : ''}
+                    ${l.photo ? `<img src="${esc(l.photo)}" alt="換材照片" onclick="openLightbox('${esc(l.photo)}')" class="w-20 h-20 rounded-xl object-cover border border-borderWarm cursor-pointer" />` : ''}
+                  </div>
+                `;
+              }).join('')}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderWeightChartSVG(logs) {
+      if (!logs || !logs.length) return `<div class="py-10 text-center text-sm text-inkSub bg-paper rounded-tile">新增體重後自動繪製折線圖</div>`;
+      const w = 640, h = 210, pL = 44, pR = 24, pT = 28, pB = 30, cw = w - pL - pR, ch = h - pT - pB;
+      const vals = logs.map(l => Number(l.weight));
+      const maxV = Math.max(...vals), yMax = Math.max(maxV * 1.2, 10);
+      const pts = logs.map((l, i) => ({ x: logs.length === 1 ? pL + cw / 2 : pL + (i / (logs.length - 1)) * cw, y: pT + ch - (Number(l.weight) / yMax) * ch, v: Number(l.weight), d: String(l.date).slice(5), peak: Number(l.weight) === maxV }));
+      const line = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const area = pts.length > 1 ? `${pts[0].x.toFixed(1)},${(pT + ch).toFixed(1)} ${line} ${pts[pts.length - 1].x.toFixed(1)},${(pT + ch).toFixed(1)}` : '';
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto block">
+          ${[0, 0.5, 1].map(r => { const y = pT + ch - r * ch; return `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${w - pR}" y2="${y.toFixed(1)}" stroke="#EAE6DF" stroke-dasharray="4 4"/><text x="${pL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6E6359">${(yMax * r).toFixed(0)}g</text>`; }).join('')}
+          ${area ? `<polygon points="${area}" fill="#6F4E37" fill-opacity="0.14"/>` : ''}
+          ${pts.length > 1 ? `<polyline points="${line}" fill="none" stroke="#5C4033" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+          ${pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.peak ? 6 : 4.5}" fill="${p.peak ? '#4A7C59' : '#6F4E37'}" stroke="#FFF" stroke-width="2"/><text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${p.peak ? '#4A7C59' : '#2B241E'}">${p.v}g</text><text x="${p.x.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#6E6359">${p.d}</text>`).join('')}
+        </svg>
+      `;
+    }
+
+    function renderDuePage(container) {
+      const items = appData.individuals.map(ind => ({ ind, st: getIndStats(ind) })).filter(x => x.st.isLarva && x.st.daysLeft <= 14).sort((a, b) => a.st.daysLeft - b.st.daysLeft);
+      const ov = items.filter(x => x.st.daysLeft < 0).length;
+      const sn = items.filter(x => x.st.daysLeft >= 0 && x.st.daysLeft <= 7).length;
+      const list = items.filter(x => ui.dueFilter === 'overdue' ? x.st.daysLeft < 0 : ui.dueFilter === 'soon' ? (x.st.daysLeft >= 0 && x.st.daysLeft <= 7) : true);
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div><h1 class="text-2xl font-extrabold text-ink">⏰ 待換材清單</h1><p class="text-xs text-inkSub mt-1">自動列出已逾期與近期即將換材的幼蟲</p></div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="ui.dueFilter='all';renderApp()" class="px-3.5 py-2 rounded-full text-xs font-bold border ${ui.dueFilter==='all'?'bg-bark text-white border-bark':'bg-white text-inkSub border-borderWarm'}">全部 (${items.length})</button>
+            <button type="button" onclick="ui.dueFilter='overdue';renderApp()" class="px-3.5 py-2 rounded-full text-xs font-bold border ${ui.dueFilter==='overdue'?'bg-clay text-white border-clay':'bg-white text-clay border-clay/30'}">已逾期 (${ov})</button>
+            <button type="button" onclick="ui.dueFilter='soon';renderApp()" class="px-3.5 py-2 rounded-full text-xs font-bold border ${ui.dueFilter==='soon'?'bg-amberInk text-white border-amberInk':'bg-white text-amberInk border-amberLine'}">7 天內 (${sn})</button>
+          </div>
+          ${list.length === 0 ? `<div class="bg-card rounded-bento p-10 text-center border border-borderWarm text-sm text-inkSub">🎉 目前沒有需要換材的個體！</div>` :
+            `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              ${list.map(({ ind, st }) => {
+                const sp = getSpecies(ind.speciesId);
+                return `
+                  <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento space-y-3">
+                    <div class="flex items-center justify-between gap-2"><span class="font-extrabold text-base text-ink tabular-nums">${esc(ind.code)}</span>${getDuePill(st.daysLeft)}</div>
+                    <div class="text-xs text-inkSub">${sp ? esc(sp.name) : ''} · 上次 ${st.latest !== null ? `${st.latest}g` : '--'}</div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button type="button" onclick="openQuickLogDrawer('${esc(ind.id)}')" class="py-2 rounded-xl bg-bark text-white text-xs font-bold">立即換材</button>
+                      <button type="button" onclick="openIndividual('${esc(ind.id)}')" class="py-2 rounded-xl bg-barkSoft text-bark text-xs font-bold">查看個體</button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>`}
+        </div>
+      `;
+    }
+
+    // =====================================================================
+    // 13. 族譜分頁（樹狀圖／時間軸雙視圖＋雙向血緣跳轉）
+    // =====================================================================
+    function renderPedigreePage(container) {
+      const allGens = appData.pedigree.generations;
+      const speciesGens = ui.pedSpeciesId === 'all' ? allGens : allGens.filter(g => g.speciesId === ui.pedSpeciesId);
+      const lines = [...new Set(speciesGens.map(g => g.lineName).filter(Boolean))];
+      if (ui.pedLine !== 'all' && !lines.includes(ui.pedLine)) ui.pedLine = 'all';
+      const visibleGens = speciesGens.filter(g => ui.pedLine === 'all' || g.lineName === ui.pedLine).sort((a, b) => (a.order || 0) - (b.order || 0));
+      const genIds = new Set(visibleGens.map(g => g.id));
+      const visInds = appData.pedigree.lineageIndividuals.filter(i => genIds.has(i.generationId));
+      const maxSize = visInds.reduce((m, i) => (i.adultSize && i.adultSize > m ? i.adultSize : m), 0);
+
+      const grouped = {};
+      visibleGens.forEach(g => {
+        const k = `${g.speciesId}__${g.lineName || '血統'}`;
+        if (!grouped[k]) grouped[k] = { speciesId: g.speciesId, lineName: g.lineName || '血統', gens: [] };
+        grouped[k].gens.push(g);
+      });
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold text-ink">🌳 累代族譜</h1>
+              <p class="text-xs text-inkSub mt-1">點擊世代查看配對紀錄，點擊種親／子代卡片可雙向追溯血緣</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="requireAdmin(()=>openGenDrawer(null))" class="px-3.5 py-2 rounded-xl bg-bark text-white text-xs font-bold shadow-sm">＋ 新增世代</button>
+              <button type="button" onclick="requireAdmin(()=>openLineageIndDrawer(null, visibleGens[0]?.id||''))" class="px-3.5 py-2 rounded-xl bg-white border border-borderWarm text-xs font-bold shadow-sm">＋ 新增族譜個體</button>
+            </div>
+          </div>
+
+          <section class="grid grid-cols-3 gap-3">
+            <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento"><div class="text-xs font-bold text-inkSub">世代數</div><div class="text-2xl font-extrabold tabular-nums mt-1">${visibleGens.length}</div></div>
+            <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento"><div class="text-xs font-bold text-inkSub">收錄個體</div><div class="text-2xl font-extrabold tabular-nums mt-1">${visInds.length}</div></div>
+            <div class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento"><div class="text-xs font-bold text-inkSub">歷代最大</div><div class="text-2xl font-extrabold text-barkMid tabular-nums mt-1">${maxSize > 0 ? `${maxSize}mm` : '--'}</div></div>
+          </section>
+
+          <section class="bg-card rounded-bento p-4 border border-borderWarm shadow-bento flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <select onchange="ui.pedSpeciesId=this.value;ui.pedLine='all';renderApp()" class="px-3 py-2 rounded-xl bg-paper border border-borderWarm text-sm font-bold">
+                <option value="all" ${ui.pedSpeciesId==='all'?'selected':''}>全部蟲種</option>
+                ${appData.species.map(s => `<option value="${esc(s.id)}" ${ui.pedSpeciesId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}
+              </select>
+              <select onchange="ui.pedLine=this.value;renderApp()" class="px-3 py-2 rounded-xl bg-paper border border-borderWarm text-sm font-bold">
+                <option value="all" ${ui.pedLine==='all'?'selected':''}>全部血統線</option>
+                ${lines.map(ln => `<option value="${esc(ln)}" ${ui.pedLine===ln?'selected':''}>${esc(ln)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex bg-paper border border-borderWarm rounded-xl p-1 gap-1">
+              <button type="button" onclick="ui.pedViewMode='tree';renderApp()" class="px-3 py-1.5 rounded-lg text-xs font-bold ${ui.pedViewMode==='tree'?'bg-white text-bark shadow-sm':'text-inkSub'}">🌳 樹狀族譜圖</button>
+              <button type="button" onclick="ui.pedViewMode='timeline';renderApp()" class="px-3 py-1.5 rounded-lg text-xs font-bold ${ui.pedViewMode==='timeline'?'bg-white text-bark shadow-sm':'text-inkSub'}">📋 世代時間軸</button>
+            </div>
+          </section>
+
+          ${visibleGens.length === 0 ? `<div class="bg-card rounded-bento p-8 text-center border border-borderWarm text-sm text-inkSub">尚無族譜世代。</div>` :
+            ui.pedViewMode === 'tree'
+              ? Object.values(grouped).map(grp => {
+                  const sp = getSpecies(grp.speciesId);
+                  return `
+                    <section class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento space-y-4">
+                      <div class="flex items-center justify-between pb-3 border-b border-borderWarm">
+                        <div><div class="text-xs font-bold text-barkMid">${sp ? esc(sp.name) : ''}</div><h2 class="text-lg font-extrabold text-ink">${esc(grp.lineName)}</h2></div>
+                        <span class="px-2.5 py-1 rounded-full bg-barkSoft text-bark text-xs font-bold tabular-nums">共 ${grp.gens.length} 代</span>
+                      </div>
+                      <div class="space-y-4">
+                        ${grp.gens.map((gen, idx) => {
+                          const inds = appData.pedigree.lineageIndividuals.filter(i => i.generationId === gen.id);
+                          return `
+                            <div class="${idx > 0 ? 'tree-connector' : ''} bg-paper rounded-bento p-4 border border-borderWarm space-y-3">
+                              <button type="button" onclick="openGenDetailDrawer('${esc(gen.id)}')" class="w-full text-left flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                  <span class="px-3 py-1 rounded-full bg-bark text-white text-xs font-extrabold tabular-nums">${esc(gen.code)}</span>
+                                  <span class="text-sm font-extrabold text-ink">${esc(gen.eclosionPeriod || '')}</span>
+                                </div>
+                                <span class="text-xs font-bold text-bark">查看本代資料 ›</span>
+                              </button>
+                              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${inds.map(renderLineageMiniCard).join('')}</div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    </section>`;
+                }).join('')
+              : `<div class="space-y-3">${[...visibleGens].reverse().map(gen => {
+                  const sp = getSpecies(gen.speciesId);
+                  return `
+                    <div class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2"><span class="px-3 py-1 rounded-full bg-bark text-white text-xs font-extrabold">${esc(gen.code)}</span><span class="font-extrabold text-base text-ink">${esc(gen.lineName)}</span></div>
+                        <div class="text-xs text-inkSub mt-1">${sp ? esc(sp.name) : ''} · ${esc(gen.eclosionPeriod || '')} · ${esc(gen.envSummary || '')}</div>
+                      </div>
+                      <button type="button" onclick="openGenDetailDrawer('${esc(gen.id)}')" class="px-3.5 py-2 rounded-xl bg-barkSoft text-bark text-xs font-bold">查看詳情 ›</button>
+                    </div>`;
+                }).join('')}</div>`
+          }
+        </div>
+      `;
+    }
+
+    function renderLineageMiniCard(li) {
+      const kids = getChildrenOf(li.id).length;
+      return `
+        <button type="button" onclick="openLineageIndDetailDrawer('${esc(li.id)}')" class="text-left bg-white hover:bg-barkSoft/50 rounded-tile p-3 border border-borderWarm shadow-sm transition flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="flex items-center gap-1.5 min-w-0">
+              <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ${li.gender === '♂' ? 'bg-bark text-white' : 'bg-claySoft text-clay'}">${esc(li.gender || '?')}</span>
+              <span class="font-extrabold text-sm text-ink truncate tabular-nums">${esc(li.code)}</span>
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${li.status === '留種' ? 'bg-mossSoft text-moss' : 'bg-paper text-inkSub'}">${esc(li.status || '飼育中')}</span>
+          </div>
+          <div class="flex items-center justify-between text-xs pt-1 border-t border-borderWarm/70 w-full tabular-nums">
+            <span class="font-bold text-barkMid">${li.adultSize ? `${li.adultSize} mm` : (li.maxWeight ? `峰重 ${li.maxWeight}g` : '--')}</span>
+            <span class="text-[11px] text-inkSub">${kids > 0 ? `子代 ${kids}` : '詳情 ›'}</span>
+          </div>
+        </button>
+      `;
+    }
+
+    function openGenDetailDrawer(genId) {
+      const gen = getGen(genId); if (!gen) return;
+      const sp = getSpecies(gen.speciesId);
+      const inds = appData.pedigree.lineageIndividuals.filter(i => i.generationId === gen.id);
+      const f = gen.fatherId ? getLineageInd(gen.fatherId) : null;
+      const m = gen.motherId ? getLineageInd(gen.motherId) : null;
+      openDrawer(`
+        <div class="px-5 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2"><span class="px-2.5 py-1 rounded-full bg-bark text-white text-xs font-extrabold">${esc(gen.code)}</span><span class="font-extrabold text-base text-ink">${esc(gen.lineName)}</span></div>
+          <button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-barkSoft text-inkSub font-bold">✕</button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-4 flex-1">
+          <div class="bg-white rounded-bento p-4 border border-borderWarm text-sm space-y-1.5">
+            <div class="flex justify-between"><span class="text-inkSub">蟲種</span><span class="font-bold">${sp ? esc(sp.name) : '-'}</span></div>
+            <div class="flex justify-between"><span class="text-inkSub">配對日</span><span class="font-bold tabular-nums">${esc(gen.pairDate || '-')}</span></div>
+            <div class="flex justify-between"><span class="text-inkSub">羽化區間</span><span class="font-bold">${esc(gen.eclosionPeriod || '-')}</span></div>
+            <div class="flex justify-between"><span class="text-inkSub">公母比</span><span class="font-bold">${esc(gen.ratioText || '-')}</span></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${f ? `<button type="button" onclick="openLineageIndDetailDrawer('${esc(f.id)}')" class="p-3 rounded-tile bg-white border border-borderWarm text-left"><div class="text-xs text-inkSub">♂ 父代種公</div><div class="font-extrabold text-sm">${esc(f.code)}</div></button>` : `<div class="p-3 rounded-tile bg-white/60 border border-borderWarm text-xs text-inkSub">♂ 未指定父代</div>`}
+            ${m ? `<button type="button" onclick="openLineageIndDetailDrawer('${esc(m.id)}')" class="p-3 rounded-tile bg-white border border-borderWarm text-left"><div class="text-xs text-inkSub">♀ 母代種母</div><div class="font-extrabold text-sm">${esc(m.code)}</div></button>` : `<div class="p-3 rounded-tile bg-white/60 border border-borderWarm text-xs text-inkSub">♀ 未指定母代</div>`}
+          </div>
+          ${gen.notes ? `<div class="bg-amberCard border border-amberLine rounded-bento p-4 text-sm text-ink leading-relaxed">${esc(gen.notes)}</div>` : ''}
+          <div class="space-y-2"><div class="text-sm font-extrabold">本代個體 (${inds.length})</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${inds.map(renderLineageMiniCard).join('')}</div></div>
+        </div>
+      `);
+    }
+
+    function openLineageIndDetailDrawer(liId) {
+      const li = getLineageInd(liId); if (!li) return;
+      const gen = getGen(li.generationId);
+      const f = li.fatherId ? getLineageInd(li.fatherId) : null;
+      const m = li.motherId ? getLineageInd(li.motherId) : null;
+      const kids = getChildrenOf(li.id);
+      const linked = li.linkedIndId ? getIndividual(li.linkedIndId) : null;
+      openDrawer(`
+        <div class="px-5 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0">
+          <div class="font-extrabold text-base text-ink">${esc(li.gender || '?')} ${esc(li.code)} ${gen ? `(${esc(gen.code)})` : ''}</div>
+          <button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-barkSoft text-inkSub font-bold">✕</button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-4 flex-1">
+          ${linked ? `<button type="button" onclick="closeDrawer();openIndividual('${esc(linked.id)}')" class="w-full py-3 px-4 rounded-bento bg-mossSoft text-moss border border-moss/30 font-extrabold text-sm flex justify-between"><span>📈 查看成長曲線與換材紀錄</span><span>→</span></button>` : ''}
+          <div class="bg-white rounded-bento p-4 border border-borderWarm grid grid-cols-2 gap-3 text-sm tabular-nums">
+            <div><div class="text-xs text-inkSub">體長</div><div class="font-extrabold text-lg text-barkMid">${li.adultSize ? `${li.adultSize} mm` : '--'}</div></div>
+            <div><div class="text-xs text-inkSub">幼蟲峰重</div><div class="font-extrabold text-lg">${li.maxWeight ? `${li.maxWeight} g` : '--'}</div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${f ? `<button type="button" onclick="openLineageIndDetailDrawer('${esc(f.id)}')" class="p-3 rounded-tile bg-white border border-borderWarm text-left"><div class="text-xs text-inkSub">♂ 父代</div><div class="font-bold text-sm">${esc(f.code)}</div></button>` : `<div class="p-3 rounded-tile bg-white/60 border border-borderWarm text-xs text-inkSub">♂ 未登錄</div>`}
+            ${m ? `<button type="button" onclick="openLineageIndDetailDrawer('${esc(m.id)}')" class="p-3 rounded-tile bg-white border border-borderWarm text-left"><div class="text-xs text-inkSub">♀ 母代</div><div class="font-bold text-sm">${esc(m.code)}</div></button>` : `<div class="p-3 rounded-tile bg-white/60 border border-borderWarm text-xs text-inkSub">♀ 未登錄</div>`}
+          </div>
+          <div class="space-y-2"><div class="text-xs font-bold text-inkSub">已知子代 (${kids.length})</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${kids.map(renderLineageMiniCard).join('')}</div></div>
+        </div>
+      `);
+    }
+
+    function jumpToPedigreeIndividual(liId) {
+      const li = getLineageInd(liId); if (!li) return;
+      ui.pedSpeciesId = li.speciesId; ui.pedLine = 'all'; switchTab('pedigree');
+      setTimeout(() => openLineageIndDetailDrawer(liId), 80);
+    }
+
+    // =====================================================================
+    // 14. 給媽媽看：幼蟲公母分辨高清圖解教學篇（純靜態前端，不污染雲端 JSON）
+    // =====================================================================
+    function renderGuideMediaCard(key) {
+      const meta = GUIDE_MEDIA[key];
+      const forceSvg = ui.guideForceSvg[key];
+      const customSrc = ui.guideLocalPreview[key];
+      const imgSrc = customSrc || meta.file;
+
+      return `
+        <div class="bg-paper rounded-bento border border-borderWarm overflow-hidden shadow-sm">
+          <!-- 圖卡頂部工具列 -->
+          <div class="px-4 py-2.5 bg-white border-b border-borderWarm flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-sm text-ink">${esc(meta.title)}</div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="toggleGuideSource('${key}')"
+                class="px-2.5 py-1 rounded-lg bg-barkSoft hover:bg-borderWarm text-bark text-[11px] font-bold transition">
+                ${forceSvg ? '切回高清圖檔' : '圖檔/示意圖'}
+              </button>
+              <button type="button" onclick="openGuideLightbox('${key}')"
+                class="px-2.5 py-1 rounded-lg bg-bark text-white text-[11px] font-bold hover:bg-barkMid transition">
+                🔍 點擊放大
+              </button>
+            </div>
+          </div>
+
+          <!-- 雙層圖源顯示區（優先 PNG，失敗自動無縫降級為高精度繁中 SVG） -->
+          <div class="p-3 cursor-pointer" onclick="openGuideLightbox('${key}')">
+            ${!forceSvg ? `
+              <img src="${esc(imgSrc)}" alt="${esc(meta.title)}"
+                class="w-full h-auto rounded-tile block bg-white"
+                onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+              <div style="display:none">${meta.svg}</div>
+            ` : `
+              <div>${meta.svg}</div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleGuideSource(key) {
+      ui.guideForceSvg[key] = !ui.guideForceSvg[key];
+      renderApp();
+    }
+
+    function handleGuideLocalPreview(key, input) {
+      const file = input.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        ui.guideLocalPreview[key] = e.target.result;
+        ui.guideForceSvg[key] = false;
+        renderApp();
+        showToast('已在本機暫時預覽高清圖（不影響雲端與他人）', 'safe');
+      };
+      r.readAsDataURL(file);
+    }
+
+    function openGuideLightbox(key) {
+      const meta = GUIDE_MEDIA[key];
+      const useSvg = ui.guideForceSvg[key];
+      const imgSrc = ui.guideLocalPreview[key] || meta.file;
+      lbState = { scale: 1, tx: 0, ty: 0, dragging: false, sx: 0, sy: 0, key };
+      document.getElementById('guide-lb-title').textContent = meta.title;
+      const content = document.getElementById('guide-lb-content');
+      if (useSvg) {
+        content.innerHTML = `<div class="w-[92vw] max-w-[960px]">${meta.svg}</div>`;
+      } else {
+        content.innerHTML = `
+          <img src="${esc(imgSrc)}" alt="${esc(meta.title)}" class="max-w-[92vw] max-h-[78vh] rounded-xl object-contain"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+          <div style="display:none" class="w-[92vw] max-w-[960px]">${meta.svg}</div>
+        `;
+      }
+      applyGuideLbTransform();
+      document.getElementById('guide-lightbox').classList.remove('hidden');
+    }
+    function closeGuideLightbox() { document.getElementById('guide-lightbox').classList.add('hidden'); }
+    function zoomGuideLightbox(delta) {
+      lbState.scale = Math.min(3.5, Math.max(0.7, Number((lbState.scale + delta).toFixed(2))));
+      applyGuideLbTransform();
+    }
+    function resetGuideLightbox() { lbState.scale = 1; lbState.tx = 0; lbState.ty = 0; applyGuideLbTransform(); }
+    function applyGuideLbTransform() {
+      const el = document.getElementById('guide-lb-content');
+      if (el) el.style.transform = `translate(${lbState.tx}px, ${lbState.ty}px) scale(${lbState.scale})`;
+      const zl = document.getElementById('guide-lb-zoom');
+      if (zl) zl.textContent = `${Math.round(lbState.scale * 100)}%`;
+    }
+
+    function answerGuideQuiz(qIdx, optIdx) {
+      ui.quizAnswers[qIdx] = optIdx;
+      renderApp();
+    }
+    function resetGuideQuiz() {
+      ui.quizAnswers = {};
+      renderApp();
+      showToast('已重設小測驗，可以再試一次！');
+    }
+
+    function renderMomGuideSection() {
+      const isExpanded = ui.guideExpanded;
+      return `
+        <section id="sec-mom-guide" class="bg-card rounded-bento border-2 ${ui.momMode ? 'border-moss/50 shadow-float' : 'border-bark/25 shadow-bento'} overflow-hidden scroll-mt-24">
+          <!-- 標題列（可收合／展開） -->
+          <div class="px-5 py-4 bg-gradient-to-r from-barkSoft to-amberCard/70 border-b border-borderWarm flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full bg-moss text-white text-xs font-extrabold">給媽媽看</span>
+                ${ui.momMode ? `<span class="px-2 py-0.5 rounded-full bg-amberCard border border-amberLine text-amberInk text-xs font-bold">安心模式已置頂</span>` : ''}
+              </div>
+              <h2 class="text-xl font-extrabold text-bark mt-1.5">📖 鍬形蟲與兜蟲幼蟲：公母分辨教學篇</h2>
+              <p class="text-xs text-inkSub mt-0.5">字大好讀、附高清放大圖解，點圖片右上角「點擊放大」就能細看！</p>
+            </div>
+            <button type="button" onclick="ui.guideExpanded=!ui.guideExpanded;renderApp()"
+              class="px-4 py-2 rounded-xl bg-white border border-borderWarm text-sm font-bold text-bark hover:bg-barkSoft shadow-sm transition shrink-0">
+              ${isExpanded ? '收合教學 ▲' : '展開教學 ▼'}
+            </button>
+          </div>
+
+          ${isExpanded ? `
+            <div class="p-5 sm:p-6 space-y-6">
+              <!-- 開場 3 步口訣膠囊條 -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                <div class="px-4 py-3 rounded-tile bg-bark text-white text-sm font-extrabold flex items-center gap-2.5 shadow-sm">
+                  <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0 tabular-nums">1</span>
+                  <span>先看屁股：鍬直兜橫</span>
+                </div>
+                <div class="px-4 py-3 rounded-tile bg-moss text-white text-sm font-extrabold flex items-center gap-2.5 shadow-sm">
+                  <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0 tabular-nums">2</span>
+                  <span>鍬形蟲：看背上有無2顆黃點</span>
+                </div>
+                <div class="px-4 py-3 rounded-tile bg-barkMid text-white text-sm font-extrabold flex items-center gap-2.5 shadow-sm">
+                  <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0 tabular-nums">3</span>
+                  <span>兜蟲：看肚皮有無小凹點</span>
+                </div>
+              </div>
+
+              <!-- 第 1 步：先分鍬形蟲還是兜蟲 -->
+              <div class="space-y-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-full bg-bark text-white text-sm font-extrabold flex items-center justify-center shrink-0 tabular-nums">1</span>
+                  <h3 class="text-lg font-extrabold text-ink">先分「鍬形蟲」還是「兜蟲」</h3>
+                </div>
+                ${renderGuideMediaCard('diff')}
+                <div class="overflow-x-auto rounded-tile border border-borderWarm">
+                  <table class="w-full text-left text-sm border-collapse bg-white">
+                    <thead>
+                      <tr class="bg-barkSoft text-bark font-extrabold">
+                        <th class="p-3 border-b border-borderWarm">比較項目</th>
+                        <th class="p-3 border-b border-borderWarm">鍬形蟲幼蟲</th>
+                        <th class="p-3 border-b border-borderWarm">兜蟲幼蟲</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-borderWarm">
+                      <tr>
+                        <td class="p-3 font-bold text-inkSub">屁股開口</td>
+                        <td class="p-3 font-extrabold text-clay">直的（ | ）像桃子／水餃</td>
+                        <td class="p-3 font-extrabold text-amberInk">橫的（ — ）像微笑嘴巴</td>
+                      </tr>
+                      <tr>
+                        <td class="p-3 font-bold text-inkSub">身體細毛</td>
+                        <td class="p-3">較少、摸起來比較光滑</td>
+                        <td class="p-3">稍微多一點的細棕毛</td>
+                      </tr>
+                      <tr>
+                        <td class="p-3 font-bold text-inkSub">家裡品種</td>
+                        <td class="p-3 text-xs leading-relaxed">美他利佛細身、大頭細身（M島）、台灣大鍬、長角大鍬、雞冠細身赤、高砂鋸、安達祐實大鍬、台灣深山、彩虹鍬</td>
+                        <td class="p-3 text-xs leading-relaxed">長戟大兜蟲、南洋大兜蟲（CCB越南）</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="text-xs text-inkSub bg-paper px-3.5 py-2.5 rounded-xl border border-borderWarm">
+                  💡 <strong>小補充：</strong>家裡圖鑑裡的「大王花金龜」屬於花金龜類，分辨方式與前兩者不同，可先另作區分喔！
+                </div>
+              </div>
+
+              <!-- 第 2 步：鍬形蟲分公母 -->
+              <div class="space-y-4 pt-2 border-t border-borderWarm">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-full bg-moss text-white text-sm font-extrabold flex items-center justify-center shrink-0 tabular-nums">2</span>
+                  <h3 class="text-lg font-extrabold text-ink">鍬形蟲幼蟲分辨公母（看背部）</h3>
+                </div>
+                ${renderGuideMediaCard('stag')}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-4 rounded-tile bg-claySoft/70 border border-clay/25 space-y-1">
+                    <div class="font-extrabold text-base text-clay">♀ 母蟲（看黃點）</div>
+                    <p class="text-sm text-ink leading-relaxed">在背部尾端<strong>倒數第 2～3 節</strong>，左右各有一顆柔和的<strong>淡黃／乳白色橢圓斑點</strong>，這就是卵巢！</p>
+                  </div>
+                  <div class="p-4 rounded-tile bg-mossSoft border border-moss/25 space-y-1">
+                    <div class="font-extrabold text-base text-moss">♂ 公蟲（乾淨透明）</div>
+                    <p class="text-sm text-ink leading-relaxed">同樣位置<strong>乾乾淨淨，沒有淡黃斑點</strong>；同批次孵化的幼蟲，公蟲的咖啡色頭殼通常較寬大。</p>
+                  </div>
+                </div>
+                <!-- 琥珀防錯提醒卡 -->
+                <div class="p-4 rounded-tile bg-amberCard border border-amberLine space-y-1.5">
+                  <div class="font-extrabold text-sm text-amberInk">⚠️ 媽媽最容易看錯的地方！</div>
+                  <p class="text-sm text-ink leading-relaxed">
+                    身體兩側「一整排小小的褐色圓點」是<strong>氣門（呼吸孔）</strong>，公母每隻都有，<strong>不是卵巢</strong>！真正的卵巢只有<strong>一對（左右各 1 顆）</strong>，位置偏背部、顏色是柔和的淡黃乳白色。
+                  </p>
+                  <p class="text-xs text-inkSub">※ 二齡後期～三齡初期最清楚；快化蛹變黃或太小（一齡）時先記「未知」就好，不用勉強看。</p>
+                </div>
+              </div>
+
+              <!-- 第 3 步：兜蟲分公母 -->
+              <div class="space-y-4 pt-2 border-t border-borderWarm">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-full bg-barkMid text-white text-sm font-extrabold flex items-center justify-center shrink-0 tabular-nums">3</span>
+                  <h3 class="text-lg font-extrabold text-ink">兜蟲幼蟲分辨公母（看肚子）</h3>
+                </div>
+                ${renderGuideMediaCard('rhino')}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-4 rounded-tile bg-mossSoft border border-moss/25 space-y-1">
+                    <div class="font-extrabold text-base text-moss">♂ 公蟲（有小凹點）</div>
+                    <p class="text-sm text-ink leading-relaxed">輕輕翻到肚子那面，在橫向肛門線往上一節（<strong>倒數第 2 節</strong>）正中央，有一個像<strong>小肚臍／小橫刻痕</strong>的凹點（赫氏器官）。</p>
+                  </div>
+                  <div class="p-4 rounded-tile bg-claySoft/70 border border-clay/25 space-y-1">
+                    <div class="font-extrabold text-base text-clay">♀ 母蟲（平滑空白）</div>
+                    <p class="text-sm text-ink leading-relaxed">同一個位置<strong>完全平滑乾淨</strong>，沒有中央那個小凹點或刻痕。</p>
+                  </div>
+                </div>
+                <div class="p-4 rounded-tile bg-paper border border-borderWarm flex items-start gap-2.5 text-sm text-ink">
+                  <span class="text-lg leading-none">🔦</span>
+                  <span><strong>實用小技巧：</strong>如果覺得太白看不清楚，拿手機手電筒<strong>斜斜打光</strong>（不要貼太近會發燙），小凹點就會出現細微陰影，一下子就認出來！</span>
+                </div>
+              </div>
+
+              <!-- 溫馨操作安全 3 守則 -->
+              <div class="p-5 rounded-bento bg-mossSoft/80 border border-moss/25 space-y-3">
+                <div class="font-extrabold text-base text-moss">🤍 溫馨操作安全 3 守則</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm text-ink">
+                  <div class="p-3 rounded-xl bg-white/85 border border-moss/15"><strong>① 輕柔不捏</strong><br>先墊木屑或用湯匙輕撈，別用手指大力捏肚子。</div>
+                  <div class="p-3 rounded-xl bg-white/85 border border-moss/15"><strong>② 淨手避風</strong><br>先把手洗淨擦乾（避開護手霜／香味），遠離冷氣直吹。</div>
+                  <div class="p-3 rounded-xl bg-white/85 border border-moss/15"><strong>③ 不超過 2 分鐘</strong><br>看 1～2 分鐘就放回表面讓牠自己鑽，捲起來就下次再看，不硬掰。</div>
+                </div>
+              </div>
+
+              <!-- 互動式「30 秒小測驗」 -->
+              <div class="bg-paper rounded-bento p-5 border border-borderWarm space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-base font-extrabold text-ink">🎯 互動式 30 秒小測驗</h3>
+                    <p class="text-xs text-inkSub">看完圖順便點點看，練一下手感！</p>
+                  </div>
+                  <button type="button" onclick="resetGuideQuiz()" class="px-3 py-1.5 rounded-xl bg-white border border-borderWarm text-xs font-bold text-inkSub hover:text-ink">重新測驗</button>
+                </div>
+                <div class="space-y-3.5">
+                  ${GUIDE_QUIZ.map((item, qi) => {
+                    const picked = ui.quizAnswers[qi];
+                    const isDone = picked !== undefined;
+                    const isRight = picked === item.answer;
+                    return `
+                      <div class="bg-white rounded-tile p-4 border border-borderWarm space-y-2.5">
+                        <div class="font-bold text-sm text-ink leading-relaxed">${esc(item.q)}</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          ${item.options.map((opt, oi) => {
+                            let cls = 'bg-paper text-ink border-borderWarm hover:bg-barkSoft';
+                            if (isDone && oi === picked) cls = oi === item.answer ? 'bg-moss text-white border-moss' : 'bg-claySoft text-clay border-clay';
+                            return `<button type="button" onclick="answerGuideQuiz(${qi}, ${oi})" class="py-2.5 px-3 rounded-xl border text-sm font-bold text-left transition ${cls}">${esc(opt)}</button>`;
+                          }).join('')}
+                        </div>
+                        ${isDone ? `<div class="text-xs font-bold p-2.5 rounded-xl ${isRight ? 'bg-mossSoft text-moss' : 'bg-amberCard text-amberInk'}">${esc(isRight ? '✅ ' + item.okMsg : '💛 ' + item.retryMsg)}</div>` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- 摺疊式：管理者高清圖檔說明與本機預覽 -->
+              <details class="rounded-tile bg-paper border border-borderWarm p-4">
+                <summary class="font-extrabold text-sm text-bark cursor-pointer flex items-center justify-between">
+                  <span>🛠️ 管理者高清圖檔說明（升級 2K PNG 教學）</span>
+                  <span class="text-xs text-inkSub">展開 ▾</span>
+                </summary>
+                <div class="mt-3 pt-3 border-t border-borderWarm space-y-3 text-xs text-inkSub leading-relaxed">
+                  <p>只要將 3 張 2K 高清圖檔依序命名為 <code class="px-1.5 py-0.5 bg-white border border-borderWarm rounded font-bold text-ink">guide_diff.png</code>、<code class="px-1.5 py-0.5 bg-white border border-borderWarm rounded font-bold text-ink">guide_stag.png</code>、<code class="px-1.5 py-0.5 bg-white border border-borderWarm rounded font-bold text-ink">guide_rhino.png</code> 上傳到 GitHub 同一個 <code>David</code> 資料夾，App 就會自動優先顯示高清 PNG；目前尚未上傳時則自動顯示上方高精度 SVG 示意圖。</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <label class="px-3 py-2 rounded-xl bg-white border border-borderWarm text-ink font-bold text-center cursor-pointer hover:bg-barkSoft">
+                      暫時預覽圖 1 (diff)
+                      <input type="file" accept="image/*" class="hidden" onchange="handleGuideLocalPreview('diff', this)" />
+                    </label>
+                    <label class="px-3 py-2 rounded-xl bg-white border border-borderWarm text-ink font-bold text-center cursor-pointer hover:bg-barkSoft">
+                      暫時預覽圖 2 (stag)
+                      <input type="file" accept="image/*" class="hidden" onchange="handleGuideLocalPreview('stag', this)" />
+                    </label>
+                    <label class="px-3 py-2 rounded-xl bg-white border border-borderWarm text-ink font-bold text-center cursor-pointer hover:bg-barkSoft">
+                      暫時預覽圖 3 (rhino)
+                      <input type="file" accept="image/*" class="hidden" onchange="handleGuideLocalPreview('rhino', this)" />
+                    </label>
+                  </div>
+                </div>
+              </details>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    // =====================================================================
+    // 15. 雲端與設定頁面（含快捷膠囊導覽、教學篇、字體設定、雲端同步）
+    // =====================================================================
+    function scrollToSettingSec(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderSettingsPage(container) {
+      const pct = Math.round((ui.fontSize / 15) * 100);
+      const momShareUrl = ui.gasUrl ? `${location.href.split('?')[0]}?scriptUrl=${encodeURIComponent(ui.gasUrl)}&mom=1` : '';
+
+      const fontCard = `
+        <section id="sec-font" class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento space-y-4 scroll-mt-24">
+          <div>
+            <h2 class="text-lg font-extrabold text-ink">🔤 字體大小設定</h2>
+            <p class="text-xs text-inkSub mt-0.5">只儲存於目前這台裝置，不會影響其他人的手機或 iPad</p>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            ${[15, 17, 18, 20, 22].map(px => `
+              <button type="button" onclick="setFontSize(${px})" class="py-2 rounded-xl border text-xs font-bold transition ${ui.fontSize === px ? 'bg-bark text-white border-bark' : 'bg-paper text-ink border-borderWarm hover:bg-barkSoft'}">${px}px</button>
+            `).join('')}
+          </div>
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm font-bold"><span class="text-inkSub">連續微調</span><span id="settings-font-display" class="text-bark tabular-nums">${ui.fontSize} px（${pct}%）</span></div>
+            <input id="settings-font-slider" type="range" min="14" max="24" step="1" value="${ui.fontSize}" oninput="applyFontSize(this.value, true)" class="w-full muji-range" />
+          </div>
+          <div class="p-4 rounded-tile bg-paper border border-borderWarm space-y-1">
+            <div class="font-extrabold text-base text-ink">台灣大鍬形蟲 · 即時預覽</div>
+            <p class="text-sm text-inkSub">滑動上方拉桿即可即時確認 iPad 或手機閱讀是否舒適。</p>
+          </div>
+          <button type="button" onclick="resetFontSize()" class="px-4 py-2 rounded-xl bg-barkSoft text-bark text-xs font-bold">重設為裝置建議值</button>
+        </section>
+      `;
+
+      const cloudCard = `
+        <section id="sec-cloud" class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento space-y-4 scroll-mt-24">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-extrabold text-ink">☁️ Google 試算表雲端同步</h2>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${ui.gasUrl ? 'bg-mossSoft text-moss' : 'bg-amberCard text-amberInk border border-amberLine'}">${ui.gasUrl ? `● 已連線雲端` : '● 本機儲存'}</span>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-inkSub mb-1">Google Apps Script 網址（/exec 結尾）</label>
+            <input id="settings-gas-url" type="url" value="${esc(ui.gasUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-borderWarm text-sm focus:outline-none focus:border-bark" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="saveAndSyncGas()" class="py-3 rounded-tile bg-bark text-white text-sm font-bold hover:bg-barkMid shadow-sm">測試連線並同步</button>
+            <button type="button" onclick="confirmPushAllToCloud()" class="py-3 rounded-tile bg-moss text-white text-sm font-bold hover:opacity-90 shadow-sm">將目前本機資料匯入試算表</button>
+          </div>
+          ${momShareUrl ? `
+            <div class="p-3.5 rounded-xl bg-mossSoft border border-moss/25 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-moss">💌 給媽媽的免設定專屬連結（自動連線＋媽媽安心模式）</div>
+              <button type="button" onclick="copyText('${esc(momShareUrl)}', '已複製給媽媽的專屬連結！')" class="px-3 py-1.5 rounded-lg bg-moss text-white text-xs font-bold">複製連結</button>
+            </div>
+          ` : ''}
+        </section>
+      `;
+
+      const adminCard = `
+        <section id="sec-admin" class="bg-card rounded-bento p-5 border border-borderWarm shadow-bento space-y-3 scroll-mt-24">
+          <h2 class="text-lg font-extrabold text-ink">⚙️ 系統、備份與管理者選項</h2>
+          <p class="text-xs text-inkSub">管理全站 6 大格子選項庫、匯出 JSON 備份、補齊 12 種範本或清空範例資料。</p>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="requireAdmin(()=>openOptionManagerDrawer())" class="px-4 py-2.5 rounded-xl bg-bark text-white text-xs font-bold">管理 6 大選項庫</button>
+            <button type="button" onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl bg-paper border border-borderWarm text-xs font-bold">匯出 JSON 備份</button>
+            <button type="button" onclick="restoreMissingSpecies()" class="px-4 py-2.5 rounded-xl bg-barkSoft text-bark text-xs font-bold">補齊 12 種範本</button>
+            <button type="button" onclick="confirmClearDemoData()" class="px-4 py-2.5 rounded-xl bg-claySoft text-clay text-xs font-bold">一鍵清空範例個體</button>
+          </div>
+        </section>
+      `;
+
+      const guideCard = renderMomGuideSection();
+
+      container.innerHTML = `
+        <div class="space-y-5 max-w-4xl">
+          <h1 class="text-2xl font-extrabold text-ink">雲端與設定</h1>
+
+          <!-- 快速錨點分類導覽膠囊 -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="scrollToSettingSec('sec-mom-guide')" class="px-3.5 py-2 rounded-full bg-mossSoft text-moss border border-moss/30 text-xs font-extrabold">📖 公母分辨教學</button>
+            <button type="button" onclick="scrollToSettingSec('sec-font')" class="px-3.5 py-2 rounded-full bg-white text-ink border border-borderWarm text-xs font-bold hover:bg-barkSoft">🔤 字體大小</button>
+            <button type="button" onclick="scrollToSettingSec('sec-cloud')" class="px-3.5 py-2 rounded-full bg-white text-ink border border-borderWarm text-xs font-bold hover:bg-barkSoft">☁️ 雲端連線</button>
+            <button type="button" onclick="scrollToSettingSec('sec-admin')" class="px-3.5 py-2 rounded-full bg-white text-ink border border-borderWarm text-xs font-bold hover:bg-barkSoft">⚙️ 系統與管理</button>
+          </div>
+
+          ${ui.momMode ? `${guideCard}${fontCard}${cloudCard}${adminCard}` : `${fontCard}${guideCard}${cloudCard}${adminCard}`}
+        </div>
+      `;
+    }
+
+    async function saveAndSyncGas() {
+      const val = document.getElementById('settings-gas-url').value.trim();
+      ui.gasUrl = val; localStorage.setItem(LS_GAS_URL_KEY, val);
+      if (!val) { showToast('已清除雲端網址'); renderApp(); return; }
+      await syncFromCloud(true);
+    }
+    function confirmPushAllToCloud() {
+      if (!ui.gasUrl) { showToast('請先填寫 /exec 網址', 'warn'); return; }
+      openConfirm('⚠️ 確認覆蓋雲端試算表？', '為避免用空白裝置不小心蓋掉正式紀錄，請確認您已完成「測試連線並同步」。確定要將目前本機資料匯入 Google 試算表嗎？', async () => {
+        const res = await pushToCloud();
+        if (res.ok) showToast('已成功匯入 Google 試算表！', 'safe');
+      });
+    }
+    function restoreMissingSpecies() {
+      let added = 0;
+      BUILTIN_SPECIES.forEach(s => { if (!appData.species.some(x => x.id === s.id || x.name === s.name)) { appData.species.push(JSON.parse(JSON.stringify(s))); added++; } });
+      saveLocal(); renderApp();
+      showToast(added > 0 ? `已補齊 ${added} 種範本` : '12 種範本已全部齊全', 'safe');
+    }
+    function confirmClearDemoData() {
+      openConfirm('清空範例資料？', '這會移除標記為「範例」的測試個體，保留 12 種圖鑑與您自訂的資料。', async () => {
+        appData.individuals = appData.individuals.filter(i => !i.isDemo);
+        saveLocal(); await pushToCloud(); renderApp(); showToast('已清空範例個體', 'safe');
+      });
+    }
+    function exportBackupJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' }));
+      a.download = `buglog_pro_v3_${todayStr()}.json`; a.click();
+      showToast('已匯出 JSON 備份', 'safe');
+    }
+
+    // =====================================================================
+    // 16. 抽屜表單（記重換材、新增個體、新增/編輯種類方案B、族譜表單、6大選項）
+    // =====================================================================
+    let tempLogPhoto = '';
+    function openQuickLogDrawer(indId) {
+      const ind = getIndividual(indId); if (!ind) return;
+      const sp = getSpecies(ind.speciesId), st = getIndStats(ind); tempLogPhoto = '';
+      const subs = appData.options.substrates || DEFAULT_OPTIONS.substrates;
+      const defSub = sp && subs.includes(sp.substrate) ? sp.substrate : subs[0];
+      openDrawer(`
+        <div class="px-5 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0"><div class="font-extrabold text-base">快速換材／記重 · ${esc(ind.code)}</div><button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-barkSoft font-bold">✕</button></div>
+        <form id="ql-form" class="p-5 overflow-y-auto space-y-4 flex-1">
+          ${sp ? `<div class="p-3 rounded-xl bg-barkSoft text-bark text-xs font-bold">💧 加水量：${esc(sp.waterCC)}</div>` : ''}
+          <div>
+            <div class="flex justify-between text-xs font-bold text-inkSub mb-1"><label>本次體重 (g) *</label><span>上次：${st.latest !== null ? `${st.latest}g` : '無'}</span></div>
+            <input id="ql-w" name="weight" type="number" step="0.1" required class="w-full py-3 rounded-tile bg-white border border-borderWarm text-center text-3xl font-extrabold text-barkMid tabular-nums" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">${subs.map(s => `<button type="button" onclick="document.getElementById('ql-sub').value='${esc(s)}'" class="py-2 rounded-xl border border-borderWarm bg-white text-xs font-bold focus:bg-bark focus:text-white">${esc(s)}</button>`).join('')}</div>
+          <input id="ql-sub" type="hidden" name="substrate" value="${esc(defSub)}" />
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs font-bold text-inkSub">日期</label><input name="date" type="date" value="${todayStr()}" class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-sm"/></div>
+            <div><label class="text-xs font-bold text-inkSub">階段</label><select name="stage" class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-sm">${(appData.options.stages||DEFAULT_OPTIONS.stages).map(g=>`<option value="${esc(g)}" ${ind.stage===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+          </div>
+          <div><label class="text-xs font-bold text-inkSub">照片</label><input id="ql-ph" type="file" accept="image/*" class="w-full text-xs"/></div>
+          <div><label class="text-xs font-bold text-inkSub">備註</label><textarea name="note" rows="2" class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-sm"></textarea></div>
+          <button type="submit" class="w-full py-3 rounded-tile bg-bark text-white font-extrabold">儲存紀錄</button>
+        </form>
+      `);
+      document.getElementById('ql-ph').onchange = async (e) => { if (e.target.files[0]) tempLogPhoto = await compressImage(e.target.files[0]); };
+      document.getElementById('ql-form').onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        ind.logs.push({ id: uid('log'), date: fd.get('date'), stage: fd.get('stage'), weight: Number(fd.get('weight')), substrate: fd.get('substrate'), container: ind.container, note: fd.get('note').trim(), photo: tempLogPhoto });
+        ind.stage = fd.get('stage'); ind.lastChange = fd.get('date');
+        saveLocal(); await pushToCloud(tempLogPhoto, `${ind.code}.jpg`); closeDrawer(); renderApp(); showToast('已儲存換材紀錄', 'safe');
+      };
+    }
+
+    function openNewIndividualDrawer(spId) {
+      openDrawer(`
+        <div class="px-5 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0"><div class="font-extrabold text-base">＋ 新增個體</div><button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-barkSoft font-bold">✕</button></div>
+        <form id="ind-form" class="p-5 overflow-y-auto space-y-3.5 flex-1">
+          <select name="speciesId" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm font-bold">${appData.species.map(s=>`<option value="${esc(s.id)}" ${spId===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+          <input name="code" required placeholder="個體編號（如 26A-01）" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm font-bold"/>
+          <div class="grid grid-cols-2 gap-3">
+            <select name="gender" class="px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"><option value="♂">♂ 公</option><option value="♀">♀ 母</option><option value="?">? 未知</option></select>
+            <input name="lastChange" type="date" value="${todayStr()}" class="px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"/>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-tile bg-bark text-white font-extrabold">儲存個體</button>
+        </form>
+      `);
+      document.getElementById('ind-form').onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        appData.individuals.unshift({ id: uid('ind'), speciesId: fd.get('speciesId'), code: fd.get('code').trim(), gender: fd.get('gender'), stage: 'L1', container: '800cc', env: '22-24°C 中低溫', lastChange: fd.get('lastChange'), isDemo: false, logs: [] });
+        saveLocal(); await pushToCloud(); closeDrawer(); renderApp(); showToast('已新增個體', 'safe');
+      };
+    }
+
+    function openSpeciesDrawer(spId = null) {
+      const sp = spId ? getSpecies(spId) : null;
+      openDrawer(`
+        <div class="px-5 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0"><div class="font-extrabold text-base">${sp?'編輯種類 SOP':'＋ 新增種類'}</div><button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-barkSoft font-bold">✕</button></div>
+        <form id="sp-form" class="p-5 overflow-y-auto space-y-3.5 flex-1">
+          <input id="sp-name" name="name" required value="${esc(sp?.name||'')}" placeholder="中文名稱" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm font-bold"/>
+          <input id="sp-sci" name="sci" value="${esc(sp?.sci||'')}" placeholder="學名" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"/>
+          <div class="grid grid-cols-2 gap-3">
+            <select name="substrate" class="px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm">${(appData.options.substrates||DEFAULT_OPTIONS.substrates).map(s=>`<option value="${esc(s)}" ${sp?.substrate===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+            <input name="cycleDays" type="number" value="${sp?.cycleDays||60}" class="px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm tabular-nums"/>
+          </div>
+          <input name="waterCC" value="${esc(sp?.waterCC||'')}" placeholder="加水量 (c.c.)" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"/>
+          <input name="temp" value="${esc(sp?.temp||'')}" placeholder="飼育溫度" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"/>
+          <textarea name="steps" rows="4" placeholder="步驟（每行一步）" class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-sm">${esc((sp?.steps||[]).join('\n'))}</textarea>
+          <textarea name="notes" rows="3" placeholder="注意事項" class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-sm">${esc(sp?.notes||'')}</textarea>
+          <button type="submit" class="w-full py-3 rounded-tile bg-bark text-white font-extrabold">儲存種類</button>
+        </form>
+      `);
+      document.getElementById('sp-form').onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        const obj = { id: sp ? sp.id : uid('sp'), name: fd.get('name').trim(), sci: fd.get('sci').trim(), jpName: sp?.jpName||'', substrate: fd.get('substrate'), cycleDays: Number(fd.get('cycleDays'))||60, waterCC: fd.get('waterCC').trim(), temp: fd.get('temp').trim(), recordSummary: sp?.recordSummary||'', steps: fd.get('steps').split('\n').map(x=>x.trim()).filter(Boolean), notes: fd.get('notes').trim() };
+        if (sp) Object.assign(sp, obj); else appData.species.push(obj);
+        saveLocal(); await pushToCloud(); closeDrawer(); renderApp(); showToast('已儲存種類', 'safe');
+      };
+    }
+
+    function openGenDrawer() {
+      openDrawer(`
+        <div class="px-5 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0"><div class="font-extrabold text-base">＋ 新增族譜世代</div><button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-barkSoft font-bold">✕</button></div>
+        <form id="gen-form" class="p-5 overflow-y-auto space-y-3.5 flex-1">
+          <select name="speciesId" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm font-bold">${appData.species.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select>
+          <input name="lineName" required placeholder="血統線名稱（如：南投埔里線）" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"/>
+          <input name="code" required value="F1" placeholder="世代代號（如 WF1 / F1 / CBF2）" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm font-bold"/>
+          <input name="pairDate" type="date" value="${todayStr()}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"/>
+          <textarea name="notes" rows="3" placeholder="育種觀察備註" class="w-full px-3 py-2 rounded-xl bg-white border border-borderWarm text-sm"></textarea>
+          <button type="submit" class="w-full py-3 rounded-tile bg-bark text-white font-extrabold">儲存世代</button>
+        </form>
+      `);
+      document.getElementById('gen-form').onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        appData.pedigree.generations.push({ id: uid('gen'), speciesId: fd.get('speciesId'), lineName: fd.get('lineName').trim(), code: fd.get('code').trim(), order: appData.pedigree.generations.length + 1, pairDate: fd.get('pairDate'), eclosionPeriod: todayStr().slice(0, 4), fatherId: '', motherId: '', envSummary: '', notes: fd.get('notes').trim(), isDemo: false });
+        saveLocal(); await pushToCloud(); closeDrawer(); renderApp(); showToast('已新增世代', 'safe');
+      };
+    }
+
+    function openLineageIndDrawer(liId, genId) {
+      openDrawer(`
+        <div class="px-5 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0"><div class="font-extrabold text-base">＋ 新增族譜個體</div><button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-barkSoft font-bold">✕</button></div>
+        <form id="li-form" class="p-5 overflow-y-auto space-y-3.5 flex-1">
+          <select name="generationId" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm font-bold">${appData.pedigree.generations.map(g=>`<option value="${esc(g.id)}" ${genId===g.id?'selected':''}>${esc(g.code)} — ${esc(g.lineName)}</option>`).join('')}</select>
+          <input name="code" required placeholder="編號（如 PL-F3-M1）" class="w-full px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm font-bold"/>
+          <div class="grid grid-cols-2 gap-3">
+            <select name="gender" class="px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"><option value="♂">♂ 公</option><option value="♀">♀ 母</option></select>
+            <input name="adultSize" type="number" step="0.1" placeholder="體長 mm" class="px-3 py-2.5 rounded-xl bg-white border border-borderWarm text-sm"/>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-tile bg-bark text-white font-extrabold">儲存族譜個體</button>
+        </form>
+      `);
+      document.getElementById('li-form').onsubmit = async (e) => {
+        e.preventDefault(); const fd = new FormData(e.target); const g = getGen(fd.get('generationId'));
+        appData.pedigree.lineageIndividuals.push({ id: uid('li'), generationId: fd.get('generationId'), speciesId: g ? g.speciesId : '', code: fd.get('code').trim(), name: '', gender: fd.get('gender'), adultSize: fd.get('adultSize') ? Number(fd.get('adultSize')) : null, status: '飼育中', fatherId: '', motherId: '', linkedIndId: '', photo: '', note: '', isDemo: false });
+        saveLocal(); await pushToCloud(); closeDrawer(); renderApp(); showToast('已新增族譜個體', 'safe');
+      };
+    }
+
+    function openOptionManagerDrawer() {
+      openDrawer(`
+        <div class="px-5 py-4 bg-white border-b border-borderWarm flex items-center justify-between shrink-0"><div class="font-extrabold text-base">⚙️ 全站 6 大選項庫</div><button type="button" onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-barkSoft font-bold">✕</button></div>
+        <div class="p-4 overflow-y-auto space-y-3 flex-1">
+          ${Object.keys(OPTION_LABELS).map(k => `
+            <div class="bg-white rounded-bento p-4 border border-borderWarm space-y-2">
+              <div class="font-extrabold text-sm">${OPTION_LABELS[k].title}</div>
+              <div class="flex flex-wrap gap-1.5">${(appData.options[k]||[]).map(v=>`<span class="px-2.5 py-1 rounded-full bg-paper border border-borderWarm text-xs font-bold">${esc(v)}</span>`).join('')}</div>
+              <div class="flex gap-2"><input id="add-${k}" placeholder="新增選項..." class="flex-1 px-3 py-1.5 rounded-xl bg-paper border border-borderWarm text-sm"/><button type="button" onclick="addOpt('${k}')" class="px-3 py-1.5 rounded-xl bg-bark text-white text-xs font-bold">新增</button></div>
+            </div>
+          `).join('')}
+        </div>
+      `);
+    }
+    async function addOpt(k) {
+      const v = document.getElementById(`add-${k}`).value.trim(); if (!v) return;
+      if (!appData.options[k]) appData.options[k] = [];
+      if (!appData.options[k].includes(v)) { appData.options[k].push(v); saveLocal(); await pushToCloud(); openOptionManagerDrawer(); }
+    }
+
+    function confirmDeleteInd(id) {
+      openConfirm('確定刪除個體？', '此動作無法復原。', async () => { appData.individuals = appData.individuals.filter(i => i.id !== id); saveLocal(); await pushToCloud(); switchTab('home'); showToast('已刪除個體'); });
+    }
+    function openDrawer(html) { document.getElementById('drawer-panel').innerHTML = html; document.getElementById('drawer-backdrop').classList.remove('hidden'); }
+    function closeDrawer() { document.getElementById('drawer-backdrop').classList.add('hidden'); }
+    function openDialog(html) { document.getElementById('dialog-panel').innerHTML = html; document.getElementById('dialog-backdrop').classList.remove('hidden'); }
+    function closeDialog() { document.getElementById('dialog-backdrop').classList.add('hidden'); }
+    function openConfirm(title, desc, onOk) {
+      openDialog(`<div class="space-y-4"><h3 class="text-lg font-extrabold text-ink">${esc(title)}</h3><p class="text-sm text-inkSub leading-relaxed">${esc(desc)}</p><div class="grid grid-cols-2 gap-2.5"><button type="button" onclick="closeDialog()" class="py-2.5 rounded-tile bg-barkSoft text-bark font-bold">取消</button><button type="button" id="cf-ok" class="py-2.5 rounded-tile bg-clay text-white font-bold">確定</button></div></div>`);
+      document.getElementById('cf-ok').onclick = () => { closeDialog(); onOk(); };
+    }
+    function openLightbox(src) { document.getElementById('lightbox-img').src = src; document.getElementById('lightbox').classList.remove('hidden'); }
+    function closeLightbox() { document.getElementById('lightbox').classList.add('hidden'); }
+
+    // 教學篇燈箱拖曳／平移事件
+    (function bindGuideLightboxDrag() {
+      const stage = document.getElementById('guide-lightbox-stage');
+      const start = (x, y) => { lbState.dragging = true; lbState.sx = x - lbState.tx; lbState.sy = y - lbState.ty; };
+      const move = (x, y) => { if (!lbState.dragging) return; lbState.tx = x - lbState.sx; lbState.ty = y - lbState.sy; applyGuideLbTransform(); };
+      const end = () => { lbState.dragging = false; };
+      stage.addEventListener('mousedown', (e) => start(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
+      window.addEventListener('mouseup', end);
+      stage.addEventListener('touchstart', (e) => { if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      stage.addEventListener('touchmove', (e) => { if (e.touches.length === 1 && lbState.dragging) move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      stage.addEventListener('touchend', end);
+    })();
+
+    // =====================================================================
+    // 17. 啟動初始化
+    // =====================================================================
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      const urlScript = params.get('scriptUrl') || params.get('gas');
+      if (urlScript) localStorage.setItem(LS_GAS_URL_KEY, urlScript);
+      if (params.get('mom') === '1') {
+        ui.momMode = true;
+        ui.guideExpanded = true;
+        document.body.classList.add('mom-mode');
+      }
+      const savedFont = localStorage.getItem(LS_FONT_KEY);
+      if (savedFont) applyFontSize(Number(savedFont), false);
+      else { const rec = getRecommendedFontSize(); applyFontSize(ui.momMode ? Math.max(rec, 18) : rec, false); }
+
+      ui.gasUrl = localStorage.getItem(LS_GAS_URL_KEY) || '';
+      ui.lastSync = localStorage.getItem(LS_LAST_SYNC_KEY) || '';
+      loadLocal();
+      renderApp();
+      if (ui.gasUrl) syncFromCloud(false);
+    })();
+  </script>
+</body>
+</html>
