@@ -1,0 +1,2430 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>蟲誌 BugLog — 日式 Bento 雲端代管版</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            mujiBg: '#F2F2F7',
+            card: '#FFFFFF',
+            khaki: '#8C7355',
+            khakiDark: '#6E5941',
+            khakiSoft: '#F3EFEA',
+            ink: '#1C1C1E',
+            inkSub: '#636366',
+            line: '#E5E5EA',
+            safe: '#2E7D5B',
+            safeSoft: '#E8F5EE',
+            warn: '#C87D20',
+            warnSoft: '#FDF3E3',
+            danger: '#D14343',
+            dangerSoft: '#FDECEC'
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          },
+          borderRadius: {
+            bento: '20px',
+            tile: '14px'
+          },
+          boxShadow: {
+            bento: '0 4px 20px rgba(28, 28, 30, 0.04)',
+            float: '0 14px 38px rgba(28, 28, 30, 0.14)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --base-font: 15px;
+    }
+    body.mom-mode {
+      --base-font: 17.5px;
+    }
+    html, body {
+      font-size: var(--base-font);
+      background-color: #F2F2F7;
+      color: #1C1C1E;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+    }
+    @keyframes drawerIn {
+      from { transform: translateY(24px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @media (min-width: 768px) {
+      @keyframes drawerIn {
+        from { transform: translateX(32px); opacity: 0.7; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+    }
+    .animate-drawer { animation: drawerIn 0.22s ease-out; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-toast { animation: toastIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="font-sans antialiased bg-mujiBg text-ink min-h-screen">
+
+  <!-- 頂部固定標頭：品牌名稱 + 雲端狀態 + 雙模式切換 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-line">
+    <div class="max-w-[1360px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+        <div class="w-10 h-10 rounded-2xl bg-khaki text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 2l1.88 1.88"/><path d="M14.12 3.88L16 2"/>
+            <path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/>
+            <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/>
+            <path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/>
+            <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-extrabold text-base sm:text-lg tracking-tight leading-tight text-ink">蟲誌 BugLog</div>
+          <div class="text-xs text-inkSub flex items-center gap-1.5 mt-0.5">
+            <span id="cloud-dot" class="w-2 h-2 rounded-full bg-warn inline-block"></span>
+            <span id="cloud-label">本機儲存模式</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-top-sync" onclick="syncFromCloud(true)" class="hidden px-3 py-2 rounded-xl bg-mujiBg hover:bg-line text-xs font-bold text-ink transition">
+          ↻ 同步
+        </button>
+        <button id="btn-mode-toggle" onclick="handleModeToggle()" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border transition-all flex items-center gap-1.5 shadow-sm">
+          <!-- JS 動態填入 -->
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主外殼：平板橫向/桌面左側導覽欄 + 右側主內容區 -->
+  <div class="max-w-[1360px] mx-auto flex min-h-[calc(100vh-65px)]">
+    <!-- 左側導覽欄 (>= 768px 顯示) -->
+    <aside class="hidden md:flex w-64 shrink-0 flex-col gap-6 border-r border-line bg-white/70 px-4 py-6">
+      <nav class="space-y-1.5" aria-label="主導覽">
+        <div class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-inkSub/70 mb-2">導覽</div>
+        <button data-nav="home" onclick="goHome()" class="side-nav w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-sm font-bold transition">
+          <span>🏠 種類與飼育</span>
+        </button>
+        <button data-nav="due" onclick="switchTab('due')" class="side-nav w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-sm font-bold transition">
+          <span>⏰ 待換材清單</span>
+          <span id="side-due-badge" class="hidden px-2 py-0.5 text-xs rounded-full bg-danger text-white tabular-nums">0</span>
+        </button>
+        <button data-nav="settings" onclick="switchTab('settings')" class="side-nav w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-sm font-bold transition">
+          <span>☁️ 雲端與設定</span>
+        </button>
+      </nav>
+
+      <div class="space-y-1.5 flex-1 overflow-y-auto pr-1">
+        <div class="px-3 text-[11px] font-extrabold uppercase tracking-wider text-inkSub/70 mb-2">12 種圖鑑快速切換</div>
+        <div id="side-species-list" class="space-y-1"></div>
+      </div>
+    </aside>
+
+    <!-- 右側主內容區 -->
+    <main id="app-main" class="flex-1 min-w-0 px-4 sm:px-7 pt-6 pb-28 md:pb-12 space-y-6"></main>
+  </div>
+
+  <!-- 手機版底部導覽列 (< 768px) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-line px-3 py-2 shadow-lg">
+    <div class="grid grid-cols-3 gap-1.5 max-w-md mx-auto">
+      <button data-nav="home" onclick="goHome()" class="mob-nav flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-lg leading-none mb-1">🏠</span>
+        <span>種類與飼育</span>
+      </button>
+      <button data-nav="due" onclick="switchTab('due')" class="mob-nav relative flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-lg leading-none mb-1">⏰</span>
+        <span>待換材清單</span>
+        <span id="mob-due-badge" class="hidden absolute top-1 right-4 min-w-[20px] h-5 px-1 rounded-full bg-danger text-white text-[11px] font-extrabold flex items-center justify-center tabular-nums">0</span>
+      </button>
+      <button data-nav="settings" onclick="switchTab('settings')" class="mob-nav flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-lg leading-none mb-1">☁️</span>
+        <span>雲端與設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 滑出式抽屜面板（快速換材 / 編輯種類 SOP / 新增個體 / 選項管理） -->
+  <div id="drawer-backdrop" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] hidden items-end md:items-stretch justify-end" onclick="if(event.target===this) closeDrawer()">
+    <div id="drawer-panel" class="w-full md:max-w-[540px] max-h-[92vh] md:max-h-screen md:h-screen bg-mujiBg md:rounded-l-[26px] rounded-t-[26px] shadow-float flex flex-col overflow-hidden animate-drawer"></div>
+  </div>
+
+  <!-- 置中對話框（密碼驗證 / 自訂確認，絕不使用 alert / confirm） -->
+  <div id="dialog-backdrop" class="fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px] hidden items-center justify-center p-4" onclick="if(event.target===this) closeDialog()">
+    <div id="dialog-panel" class="w-full max-w-sm bg-white rounded-bento p-6 shadow-float border border-line space-y-4"></div>
+  </div>
+
+  <!-- 照片全螢幕燈箱 -->
+  <div id="lightbox" class="fixed inset-0 z-[70] bg-black/90 hidden items-center justify-center p-4" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="照片放大檢視" class="max-w-full max-h-[90vh] rounded-2xl object-contain" />
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast-wrap" class="fixed top-20 left-1/2 -translate-x-1/2 z-[80] flex flex-col gap-2 w-[calc(100%-32px)] max-w-sm pointer-events-none"></div>
+
+  <script>
+    // =====================================================================
+    // 1. 系統常數與全站 6 大可自訂格子選項庫
+    // =====================================================================
+    const STORAGE_KEY = "buglog_bento_v3_data";
+    const LS_API_KEY = "buglog_bento_v3_api";
+    const LS_PIN_KEY = "buglog_bento_v3_pin";
+    const LS_ADMIN_KEY = "buglog_bento_v3_admin";
+    const LS_SYNC_KEY = "buglog_bento_v3_sync";
+    const DEFAULT_PIN = "1234";
+
+    const DEFAULT_OPTIONS = {
+      substrates: ["秀珍菌瓶", "雲芝菌瓶", "發酵木屑"],
+      stages: ["卵", "L1", "L2", "L3", "前蛹", "蛹", "蟄伏中", "成蟲", "標本/離世"],
+      containers: ["500cc", "750ml", "800cc", "1000cc", "1100cc", "1200cc", "1400cc", "1500cc", "2000cc", "2200cc", "2300cc", "2L圓罐", "5L盒", "P555百寶箱", "人工蛹室"],
+      locations: ["溫控箱 18-20°C", "溫控箱 20-23°C", "冷氣房 24°C", "室溫陰涼處", "下層架"],
+      genders: ["未知", "公", "母"],
+      sources: ["自繁產房", "購買", "交換", "野外採集"]
+    };
+
+    const OPTION_META = [
+      { key: "substrates", label: "① 換入食材", desc: "預設三個大按鈕：秀珍菌瓶、雲芝菌瓶、發酵木屑" },
+      { key: "stages", label: "② 飼育階段", desc: "卵、L1~L3、蛹期與成蟲狀態" },
+      { key: "containers", label: "③ 容器規格", desc: "瓶罐容量、整理箱與人工蛹室" },
+      { key: "locations", label: "④ 溫控／放置位置", desc: "溫控箱與室溫層架位置" },
+      { key: "genders", label: "⑤ 性別", desc: "公、母或未知" },
+      { key: "sources", label: "⑥ 個體來源", desc: "自繁、購買、交換或採集" }
+    ];
+
+    // =====================================================================
+    // 2. 內建 12 種已查證甲蟲完整圖鑑範本庫（真實紀錄與中/日/英來源）
+    // =====================================================================
+    const BUILTIN_SPECIES_TEMPLATES = [
+      {
+        id: "sp_cmf",
+        name: "美他利佛細身鍬形蟲",
+        sci: "Cyclommatus metallifer finae",
+        jpName: "メタリフェルホソアカ（フィナエ）",
+        color: "#8C7355",
+        food: "發酵木屑",
+        waterCC: "每 1L 乾木屑約 150–200 c.c.（手捏成團輕撥即散）",
+        temp: "18–23°C（實驗研究恆溫 21°C；常溫亦可活）",
+        cycleDays: 60,
+        recordSize: "BE-KUWA 2025 飼育紀錄 101.7mm（原名亞種 C.m.m 為 99.8mm）",
+        recordNote: "臺東大學 2024 研究（恆溫 21°C、750ml→2L）顯示一次發酵櫟木木屑幼蟲期較長且成蟲最長；公蟲 5–10 個月、母蟲 2–6 個月。",
+        steps: [
+          "L1–L2 先以 750ml 圓罐單獨或產房木屑養至轉齡。",
+          "L3 分公母後公蟲改入 1000cc–2L 大容器（衝大建議一次發酵櫟木木屑）。",
+          "每約 2 個月更換木屑並量測體重，新土濕度保持一般偏乾爽以免雜蟲。",
+          "觀察到大顎/蛹室跡象後停止挖土，保持水平空間與穩定溫濕度。"
+        ],
+        notes: "臺東大學 2024 研究（恆溫 21°C、750ml→2L）顯示一次發酵櫟木木屑幼蟲期較長且成蟲最長；公蟲 5–10 個月、母蟲 2–6 個月，注意公母羽化時間差以免錯開繁殖。產房濕度可略高，幼蟲期勿過濕。",
+        links: [
+          { lang: "中", title: "黑貓老師 CMF 飼育筆記 (2026)", url: "https://blackcatteacher.com/blog/post/cyclommatus-metallifer-finae-breeding" },
+          { lang: "中", title: "臺東大學研究：一次發酵木屑對體長影響 (2024)", url: "https://wcse.nttu.edu.tw/var/file/23/1023/img/2153/866143270.pdf" },
+          { lang: "中", title: "蟲生・蟲森 細身屬飼育法", url: "https://parukiabeetle.wordpress.com/2022/05/03/%E7%B4%B0%E8%BA%AB%E8%B5%A4%E9%8D%AC%E5%BD%A2%E8%9F%B2%E7%9A%84%E9%A3%BC%E8%82%B2%E6%B3%95/" },
+          { lang: "日", title: "わたくわ フィナエ情報", url: "https://watakuwa1911.com/399/" }
+        ]
+      },
+      {
+        id: "sp_csa",
+        name: "大頭細身鍬形蟲（M島）",
+        sci: "Cyclommatus speciosus anepsius",
+        jpName: "スペキオススホソアカ（マライタ島）",
+        color: "#6E5941",
+        food: "發酵木屑",
+        waterCC: "每 1L 微粒木屑約 150–180 c.c.（保持穩定微濕不積水）",
+        temp: "20–23°C（嚴控溫濕度穩定）",
+        cycleDays: 60,
+        recordSize: "BE-KUWA 2025 飼育紀錄 68.3mm（馬萊塔島產，蓓貝 & 貝蒂）",
+        recordNote: "M 島即所羅門群島馬萊塔島（Malaita Island）。",
+        steps: [
+          "使用高發酵度微粒子木屑（可適量配添加劑），確保壓實度均勻無空洞。",
+          "幼蟲期約 200–300 天，每約 60 天換材並記錄體重與頭幅。",
+          "全程維持 20–23°C 與穩定濕度，減少頻繁翻動打擾。",
+          "進入末期準備做細長水平蛹室時，避免震動或移動容器。"
+        ],
+        notes: "M 島即所羅門群島馬萊塔島（Malaita Island）。濕度波動過大容易導致羽化後金屬光澤色差或黑斑；公開網路尚少 68.3mm 完整換材重量表，本指南整合 BE-KUWA 2025 官方數字與日文/中文馬萊塔島飼育觀察。",
+        links: [
+          { lang: "日", title: "BE-KUWA 2025 官方紀錄表 (PDF)", url: "https://mushi-sha.life.coocan.jp/2025bredrecorde.pdf" },
+          { lang: "日", title: "note.com 馬萊塔島 CBF1 飼育記錄", url: "https://note.com/akechi_mushi/n/n42fce8cc2a64" },
+          { lang: "日", title: "demodori 2025 紀錄與亞種日記", url: "https://demodori-kabukuwa.blog.jp/archives/10439165.html" },
+          { lang: "中", title: "BONA BEETLE 物種資料", url: "https://bonabeetle.com/species/cyclommatus-speciosus-anepsius" }
+        ]
+      },
+      {
+        id: "sp_dgf",
+        name: "台灣大鍬形蟲",
+        sci: "Dorcus grandis formosanus",
+        jpName: "タイワンオオクワガタ",
+        color: "#4A5568",
+        food: "秀珍菌瓶",
+        waterCC: "0 c.c.（菌瓶已調好含水率，無需額外加水）",
+        temp: "20–24°C（穩定微涼較佳）",
+        cycleDays: 90,
+        recordSize: "日文攻略實戰羽化 80.7mm；日本圈線見 84mm 級距（原名亞種紀錄 96.5mm）",
+        recordNote: "末齡體重約 30g 對應 75mm、40g 有望突破 80mm。",
+        steps: [
+          "一齡末至二齡初盡早入 500–800cc 窄口/寬口秀珍菌瓶打好基礎。",
+          "轉三齡分公母後，公蟲換入 1200–1400cc 重壓菌瓶，母蟲可 800cc 一瓶到底。",
+          "約每 2.5–3 個月或食痕達 2/3 以上更換新菌瓶（入瓶前刮除表面雜菌膜與多餘水氣）。",
+          "確認黃色老熟或開始築蛹室後勿強行開挖，靜待化蛹與過蟄伏。"
+        ],
+        notes: "參考日本玩家經驗，末齡體重約 30g 對應 75mm、40g 有望突破 80mm。大鍬季節性明顯，幼蟲前兩瓶成長很關鍵；菌瓶若底部積水或老化變黑請提早更換。",
+        links: [
+          { lang: "日", title: "ドルクスダンケ 巨大大鍬育て方 (80.7mm)", url: "https://www.e-mushi.com/f/gsp-0.html" },
+          { lang: "日", title: "タイワンオオクワガタ CBF2 飼育紀錄整理", url: "https://stag-beetle-japan.com/entry/2019/12/01/%E3%82%BF%E3%82%A4%E3%83%AF%E3%83%B3%E3%82%AA%E3%82%AA%E3%82%AF%E3%83%AF%E3%82%AC%E3%82%BF_CBF2_%E9%A3%BC%E8%82%B2%E8%A8%98%E9%8C%B2%E3%81%BE%E3%81%A8%E3%82%81" },
+          { lang: "日", title: "2025 大鍬亞種飼育統整", url: "https://ameblo.jp/azumayabreed/entry-12885560504.html" },
+          { lang: "日", title: "84mm 血統線飼育日記", url: "https://ameblo.jp/ranmaruran425/entry-12624567554.html" }
+        ]
+      },
+      {
+        id: "sp_ds",
+        name: "長角大鍬形蟲",
+        sci: "Dorcus schenklingi",
+        jpName: "シェンクリングオオクワガタ",
+        color: "#3A3A3C",
+        food: "秀珍菌瓶",
+        waterCC: "0 c.c.（菌床/菌瓶直接使用，換材留意瓶壁積水並擦乾）",
+        temp: "18–22°C",
+        cycleDays: 90,
+        recordSize: "日文維基載 BE-KUWA 飼育紀錄 94.1mm（舊紀錄 90.3mm）",
+        recordNote: "臺灣特有種，現列珍貴稀有野生動物（II），資料僅供文獻對照。",
+        steps: [
+          "一二齡即入菌瓶或重壓菌床，保持瓶內透氣並避免高溫悶熱。",
+          "三齡依體重換入 1200–1400cc 寬口菌瓶（大型公蟲可評估更大容量）。",
+          "每約 3 個月檢查食痕與菌絲老化狀況，換瓶時注意保留原穴周圍少量舊碎屑安撫幼蟲。",
+          "進入前蛹與化蛹階段務必維持平穩低溫與無震動。"
+        ],
+        notes: "⚠️ 本種為臺灣特有種，現列農業部公告陸域保育類野生動物名錄「珍貴稀有野生動物（II）」。飼育紀錄僅供生態與國外合法來源文獻對照（另附同屬常混淆之巨大鍬形蟲 D. grandis grandis 96.5mm 資料供查閱）。",
+        links: [
+          { lang: "中", title: "世界甲蟲圖鑑 長角大鍬形蟲 (2026)", url: "https://beetles.cc/beetles/dorcus-schenklingi" },
+          { lang: "日", title: "オオクワガタ 維基（含 94.1mm 飼育紀錄）", url: "https://ja.wikipedia.org/wiki/%E3%82%AA%E3%82%AA%E3%82%AF%E3%83%AF%E3%82%AC%E3%82%BF" },
+          { lang: "日", title: "舊飼育紀錄一覧 (90.3mm)", url: "https://ookabuto.boo.jp/siikuki.html" },
+          { lang: "中", title: "參考對照：巨大鍬形蟲飼育紀錄", url: "https://parukiabeetle.wordpress.com/2021/09/18/%E5%B7%A8%E5%A4%A7%E9%8D%AC%E5%BD%A2%E8%9F%B2-%E9%A3%BC%E8%82%B2%E7%B4%80%E9%8C%84/" }
+        ]
+      },
+      {
+        id: "sp_cm",
+        name: "雞冠細身赤鍬形蟲",
+        sci: "Cyclommatus mniszechi",
+        jpName: "ムニスゼッチホソアカクワガタ",
+        color: "#A66A38",
+        food: "發酵木屑",
+        waterCC: "每 1L 乾木屑約 150–180 c.c.（若改用雲芝菌瓶則 0 c.c.）",
+        temp: "22–25°C（台灣紀錄 22–28°C）",
+        cycleDays: 60,
+        recordSize: "日文飼育記事提及 BE-KUWA 飼育紀錄 61.7mm（初代 52.8mm）",
+        recordNote: "日本飼育記事實測以雲芝菌瓶 500cc 成功養至化蛹。",
+        steps: [
+          "小型幼蟲先以 250–500cc 容器搭配細微發酵木屑或雲芝菌瓶（カワラ菌糸）飼育。",
+          "約 2 個月檢查一次食材消耗狀況，公蟲可換入 500–800cc 空間維持生長。",
+          "轉三齡後觀察體色與做蛹室動向，長牙個體化蛹需充足橫向寬度。",
+          "羽化後蟄伏期約 21 天，待開始進食果凍再移出交配。"
+        ],
+        notes: "相較其他小型細身屬，本種幼蟲期稍長（約 2–8 個月）；日本飼育記事實測以雲芝菌瓶 500cc 成功養至化蛹。成蟲壽命約 3–6 個月，大型個體顎端分叉明顯。",
+        links: [
+          { lang: "日", title: "オオカブトの部屋 雲芝菌瓶飼育記與 61.7mm 紀錄", url: "https://ookabuto.blog.jp/archives/1070438108.html" },
+          { lang: "中", title: "痞客邦 雞冠細身赤鍬形蟲飼育紀錄", url: "https://miku751.pixnet.net/blog/posts/14183974559" },
+          { lang: "中", title: "世界甲蟲圖鑑 雞冠細身赤鍬 (2026)", url: "https://beetles.cc/beetles/cyclommatus-mniszechi" }
+        ]
+      },
+      {
+        id: "sp_pmo",
+        name: "高砂鋸鍬形蟲",
+        sci: "Prosopocoilus motschulskii",
+        jpName: "タカサゴノコギリクワガタ",
+        color: "#9A5B2A",
+        food: "發酵木屑",
+        waterCC: "每 1L 乾木屑約 180 c.c.（濕潤成團輕撥即散）",
+        temp: "20–24°C（不溫控亦可，溫控較易出長牙）",
+        cycleDays: 60,
+        recordSize: "中文記載成蟲 ♂25–64mm（2025 BE-KUWA 官方 PDF 有收錄 2025 紀錄更新）",
+        recordNote: "台灣高砂鋸較無超長蟄伏問題，蟄伏約 1.5 個月。",
+        steps: [
+          "L1–L2 先用較細腐朽木屑（如 AK 木屑）飼養，L3 可用 500cc 以上容器（衝大換 800–1000cc）。",
+          "若欲嘗試菌瓶（老菌較不易拒食，雲芝菌較不易大屁股），先挖 1/4 洞放入原木屑過渡觀察是否肯鑽。",
+          "每約 2 個月更換木屑並記錄體重；接近化蛹（多在春季）若發現木屑多雜蟲可評估翻盒或改用人工蛹室。",
+          "羽化出現「折牙」屬正常行為，靜待收翅變硬，蟄伏約 1.5 個月後再餵食。"
+        ],
+        notes: "高砂鋸蛹室形狀偏脆弱且容易亂挖，若遇雜蟲孳生建議多留意防坍塌；不同於日本鋸，台灣高砂鋸較無超長蟄伏問題。成蟲壽命約 3–6 個月。",
+        links: [
+          { lang: "中", title: "黑貓老師 高砂鋸飼育與繁殖攻略 (2026)", url: "https://blackcatteacher.com/blog/post/prosopocoilus-motschulskii-care-breeding" },
+          { lang: "日", title: "2024 年度高砂鋸飼育紀錄・結果編 (2025)", url: "https://ameblo.jp/satanas0310/entry-12915300884.html" },
+          { lang: "日", title: "BE-KUWA 2025 官方紀錄表 (PDF)", url: "https://mushi-sha.life.coocan.jp/2025bredrecorde.pdf" }
+        ]
+      },
+      {
+        id: "sp_da",
+        name: "安達祐實大鍬形蟲",
+        sci: "Dorcus antaeus",
+        jpName: "アンタエウスオオクワガタ",
+        color: "#2C3E50",
+        food: "秀珍菌瓶",
+        waterCC: "0 c.c.（使用菌瓶無須額外加水，嚴防過濕與高溫）",
+        temp: "17–21°C（極關鍵！避免超過 23–25°C）",
+        cycleDays: 120,
+        recordSize: "日本部落格最高 ♂96.4mm (2025)；BE-KUWA 2025 官方紀錄 ♂95.8mm（北村亮人）",
+        recordNote: "96.4mm（最高 61g、4 瓶 22 個月）、95.8mm（17–21°C、50g→58g）。",
+        steps: [
+          "1 齡/初期入 1200cc 無添加/秀珍菌瓶，全程置於 17–21°C 低溫溫控空間。",
+          "公蟲多走 1200 → 1500 → 1500（或 2000）三至四瓶路線；約 3–4 個月檢查換瓶。",
+          "換瓶時留意體重是否攀升至 50–61g 高峰，並可酌量帶回少量舊木屑/糞便幫助適應。",
+          "羽化後（約 22 個月）仍須維持涼爽低溫，避免移至 23°C 以上造成暴斃。"
+        ],
+        notes: "重點整理自日本前 5 名破 94–96mm 紀錄：96.4mm（最高 61g、4 瓶 22 個月）、95.8mm（BE-KUWA 2025、17–21°C、50g→58g）、95.2mm（Element 菌絲、56g、蛹重 42g）。公蟲攻擊性強，配對須嚴防爆母。",
+        links: [
+          { lang: "中", title: "峰甲蟲整理：日本安達最高 96.4mm 紀錄 (2026)", url: "https://crazybeetles264.com/articles/78" },
+          { lang: "日", title: "BE-KUWA 2025 官方紀錄表 (PDF)", url: "https://mushi-sha.life.coocan.jp/2025bredrecorde.pdf" },
+          { lang: "日", title: "ゲイラ樣 安達飼育溫度與要點", url: "https://geira.uijin.com/kuwa-antaeus.html" }
+        ]
+      },
+      {
+        id: "sp_dhh",
+        name: "長戟大兜蟲",
+        sci: "Dynastes hercules hercules",
+        jpName: "ヘラクレスオオカブト（原名亜種）",
+        color: "#556B2F",
+        food: "發酵木屑",
+        waterCC: "每 1L 乾木屑約 200–250 c.c.（濕潤成團不滴水，底層壓實）",
+        temp: "20–24°C",
+        cycleDays: 75,
+        recordSize: "世界紀錄 184.3mm（2025 台灣飼主黃先生創下）",
+        recordNote: "優質長角血統搭配穩定增重曲線與 20–24°C 低溫管理。",
+        steps: [
+          "L1–L2 先用較小箱分裝或穩定培育，確認健康後轉入中大箱。",
+          "L3 公蟲換入大容量整理箱，底層 1/3 緊壓、上層鬆填，避免溫度超過 25°C。",
+          "每 2–3 個月依糞便量更換木屑（可保留 1/3 舊土過渡減少緊迫），每次同步秤重並記錄頭幅。",
+          "體色轉黃、準備做大型水平蛹室時加高土層與穩定濕度，前蛹/化蛹期勿頻繁移動。"
+        ],
+        notes: "峰甲蟲整理之日本 DHH 160–180mm 紀錄指出，頂尖繁殖家著重於「優質長角血統」搭配「各階段穩定增重指標」，具體私房配方多半不完全公開；平時只要勤記體重曲線、抓穩 20–24°C 與防止木屑發熱酸化即可大幅提升成功率。",
+        links: [
+          { lang: "中", title: "2025 最新 BE-KUWA 長戟全亞種排行 (184.3mm)", url: "https://crazybeetles264.com/articles/49" },
+          { lang: "中", title: "180mm 不是夢！日本 DHH 160mm+ 體重紀錄精選", url: "https://crazybeetles264.com/articles/70" },
+          { lang: "日", title: "ヘラクレスオオカブト 維基文獻", url: "https://ja.wikipedia.org/wiki/%E3%83%98%E3%83%A9%E3%82%AF%E3%83%AC%E3%82%B9%E3%82%AA%E3%82%AA%E3%82%AB%E3%83%96%E3%83%88" }
+        ]
+      },
+      {
+        id: "sp_ccb",
+        name: "南洋大兜蟲（CCB越南）",
+        sci: "Chalcosoma chiron belangeri",
+        jpName: "タイリクコーカサスオオカブト（ベトナム）",
+        color: "#2E7D5B",
+        food: "發酵木屑",
+        waterCC: "每 1L 乾木屑約 180–220 c.c.（濕潤成團、避免過濕長蟎）",
+        temp: "20–23°C",
+        cycleDays: 60,
+        recordSize: "日本玩家紀錄 129mm（末重 151g）；精選飼育系列 127mm",
+        recordNote: "南洋重視長角比例與防化蛹前上爬暴走掉克。",
+        steps: [
+          "L1–L2 先用 500cc 容器穩定養育（日本 127mm 參考案例亦有人 2 齡嘗試入 1500cc 菌瓶）。",
+          "公蟲 L3 轉入大容量容器（如 P555 百寶箱或 2300cc 以上容器），提供充足深度與穩定微涼溫度。",
+          "每約 2 個月換土與紀錄體重，觀察末期是否出現「上爬暴走」情形。",
+          "化蛹前務必壓實底部並減少干擾，防止掉克造成短牙/中牙化。"
+        ],
+        notes: "越南產 CCB 屬大陸南洋大兜。台灣飼養經驗指出體重僅為參考（南洋重視長角比例與食材搭配），約 70–80g 就有長牙機會；三齡末期若一直鑽出表面不下去化蛹而掉克，往往會變成短牙型。",
+        links: [
+          { lang: "中", title: "日本 127mm CCB 飼養過程觀察 (2026)", url: "https://crazybeetles264.com/articles/76" },
+          { lang: "日", title: "129mm 紀錄與末重 151g 身體測定 (2025)", url: "https://ameblo.jp/takutou1219/entry-12949133520.html" },
+          { lang: "日", title: "越南ダックナム產 115mm 飼育紀錄 (2025)", url: "https://ameblo.jp/paisn357/entry-12892117459.html" },
+          { lang: "中", title: "蟲之森 南洋大兜 (C.c.c) 飼養比較", url: "https://ckevin66.pixnet.net/blog/posts/3048852165" }
+        ]
+      },
+      {
+        id: "sp_gg",
+        name: "大王花金龜",
+        sci: "Goliathus goliatus",
+        jpName: "ゴライアスオオツノハナムグリ",
+        color: "#7C3A3A",
+        food: "發酵木屑",
+        waterCC: "一般生長期微濕 (約 100–130 c.c./L)；化蛹期換乾燥黏土/沙土介質",
+        temp: "22–26°C（適溫 20–28°C，避光飼養）",
+        cycleDays: 14,
+        recordSize: "本屬常達 100mm+；文獻最大幼蟲重 131.8g（近緣 G. regius 達 116mm）",
+        recordNote: "幼蟲具肉食性，貓/狗糧未吃完逾 2 天立刻取出防發霉。",
+        steps: [
+          "容器分級：L1–L2 約 50ml → L3 初 400–500ml → L3 末 1–2L（避免太大找不到飼料）。",
+          "幼蟲具肉食性，於洞口適量投餵貓/狗糧補充蛋白；超過 2 天未吃完立刻取出防發霉。",
+          "出現暴走繞圈時轉移前先清潔除蟎，改用較乾燥細密黏土或沙土介質讓其製作薄殼「土蛋」。",
+          "土蛋切勿倒置（長端為頭），前蛹約 7–8 週、蛹期約 8–10 週，羽化後約 3 個月脫離土蛋；成蟲須單獨隔離飼養防耗盡。"
+        ],
+        notes: "化蛹期是死亡率最高階段！一般 50g→約 70mm、60g→80mm+、75g+ 才有機會破 90mm。若開蛋檢查切勿開口過大以免幼蟲無法翻身羽化失敗。成蟲餵食高糖果凍/香蕉，容器要堅固防逃脫。",
+        links: [
+          { lang: "中", title: "大王花金龜完整飼養與化蛹土蛋指南 (PDF)", url: "https://www.reptilestar.com/wp-content/uploads/2024/07/%E5%A4%A7%E7%8E%8B%E8%8A%B1%E9%A5%B2%E5%85%BB%E8%B5%84%E6%96%99.pdf" },
+          { lang: "英", title: "Beetleparadise: Goliathus goliatus 完整指南", url: "https://www.beetleparadise.com/en/goliathus-goliatus-guide/" },
+          { lang: "英", title: "NamuWiki 大王花金龜生物特性與狗糧飼育", url: "https://en.namu.wiki/w/%EA%B3%A8%EB%A6%AC%EC%95%97%EA%BD%83%EB%AC%B4%EC%A7%80" },
+          { lang: "日", title: "外国産コガネムシ 飼育方法", url: "https://atoz2000.oiran.org/siikuhouhou/gai-kogane/gai-kogane-goraiasu.htm" }
+        ]
+      },
+      {
+        id: "sp_lf",
+        name: "台灣深山鍬形蟲",
+        sci: "Lucanus formosanus",
+        jpName: "タイワンミヤマクワガタ",
+        color: "#6B4E3D",
+        food: "發酵木屑",
+        waterCC: "每 1L 微粒深山木屑約 150–180 c.c.（微濕不積水）",
+        temp: "18–21°C（深山屬怕熱，低溫管理最重要）",
+        cycleDays: 75,
+        recordSize: "BE-KUWA 2025 官方 PDF 收錄本種紀錄（同屬高砂深山 L. m. taiwanus 飼育紀錄 84.5mm）",
+        recordNote: "注意區分台灣深山 (L. formosanus) 與高砂深山 (L. m. taiwanus)。",
+        steps: [
+          "使用細微粒子發酵木屑（可參考日文做法適度混入黑土模擬棲地），壓緊減少塌陷。",
+          "全程置於 18–21°C 低溫穩定環境，避免夏季高溫導致死亡或提早化蛹小型化。",
+          "每約 2–2.5 個月更換食材並紀錄體重變化，動作輕柔減少緊迫。",
+          "羽化後保持安靜低溫過蟄伏，未完全活躍前勿強行挖出。"
+        ],
+        notes: "注意區分「台灣深山鍬形蟲 (L. formosanus)」與「高砂深山鍬形蟲 (L. maculifemoratus taiwanus)」（後者 84.5mm 飼育紀錄常被混寫）。因本次官方 PDF 摘錄僅露出母蟲列，未確認公蟲最新紀錄數字，請於確認後再行更新欄位。",
+        links: [
+          { lang: "日", title: "BE-KUWA 2025 官方紀錄表 (PDF)", url: "https://mushi-sha.life.coocan.jp/2025bredrecorde.pdf" },
+          { lang: "日", title: "台灣深山 Lucanus formosanus 觀察記事", url: "https://ameblo.jp/tentoumushi26/entry-12840919695.html" },
+          { lang: "日", title: "深山屬通用低溫木屑＋黑土參考", url: "http://srain52.blog.fc2.com/blog-entry-426.html" },
+          { lang: "中", title: "對照：深山屬 BE-KUWA 列表（高砂深山 84.5mm）", url: "https://blackcatteacher.com/blog/post/lucanus-stag-beetle-bekuwa-list" }
+        ]
+      },
+      {
+        id: "sp_pm",
+        name: "彩虹鍬形蟲",
+        sci: "Phalacrognathus muelleri",
+        jpName: "ニジイロクワガタ",
+        color: "#0F766E",
+        food: "秀珍菌瓶",
+        waterCC: "0 c.c.（菌瓶直接使用；若改用木屑則約 160 c.c./L）",
+        temp: "20–24°C",
+        cycleDays: 90,
+        recordSize: "BE-KUWA 紀錄血統 70.1mm（日本玩家常見 66–68mm 級距；圖鑑載 ♂24–72mm）",
+        recordNote: "成蟲壽命可達 1–1.5 年且冬天不冬眠，澳洲外來種請勿任意放生。",
+        steps: [
+          "一二齡切入 800–1100cc 菌瓶（若以發酵木屑起養再轉菌瓶亦可）。",
+          "公蟲衝大建議後續換入 1400–1500cc 菌瓶（亦有案例採 1100cc 一瓶到底）。",
+          "約每 2.5–3 個月檢查食痕與老菌情況，維持 20–24°C 避光不吹冷氣直風。",
+          "羽化後經歷 1–數個月蟄伏期，期間切勿打擾，成蟲單獨盒養且蓋緊防飛逃。"
+        ],
+        notes: "成蟲壽命可達 1–1.5 年且冬天不冬眠，需持續餵食果凍。公母平常分開飼養避免互夾；澳洲外來種請勿任意放生。",
+        links: [
+          { lang: "中", title: "彩虹鍬 5 分鐘飼養圖鑑 (2026)", url: "https://crazybeetles264.com/articles/79" },
+          { lang: "中", title: "衝破 60mm 之壁！日本紀錄精選 (2026)", url: "https://crazybeetles264.com/articles/71" },
+          { lang: "日", title: "70.1mm 紀錄血統資訊參考", url: "https://ddaism.com/%E3%82%AE%E3%83%8D%E3%82%B970-1%E3%83%A9%E3%82%A4%E3%83%B3%E3%83%8B%E3%82%B8%E3%82%A4%E3%83%AD%E3%82%AF%E3%83%AF%E3%82%AC%E3%82%BF-%E8%B6%85%E7%89%B9%E5%A4%A7%E2%99%8268-1mm%E2%99%8042-3mm-%E5%B8%8C/" },
+          { lang: "日", title: "800→1500cc 飼育過程對照表", url: "https://kuwagata-freedom.iimon.website/kuwagata-blog/nijiiro/" },
+          { lang: "中", title: "BE-KUWA 79 期彩虹鍬達人讀後感", url: "https://parukiabeetle.wordpress.com/2021/10/11/%E8%A6%81%E4%B8%8D%E8%A6%81%E4%B9%9F%E9%99%B7%E9%80%B2%E8%99%B9%E5%BD%A9%E7%9A%84%E6%B3%A5%E6%B2%BC%E4%B8%AD%E5%91%A2-%E8%AE%80%E5%BE%8C%E6%84%9F/" }
+        ]
+      }
+    ];
+
+    // =====================================================================
+    // 3. 工具函式
+    // =====================================================================
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function offsetDate(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function diffDays(dateStr) {
+      if (!dateStr) return 0;
+      const a = new Date(String(dateStr).slice(0, 10) + "T00:00:00");
+      const b = new Date(todayStr() + "T00:00:00");
+      if (isNaN(a.getTime())) return 0;
+      return Math.round((b - a) / 86400000);
+    }
+    function genId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    function isLarvaStage(stage) {
+      return ["L1", "L2", "L3"].includes(stage) || String(stage || "").includes("幼蟲");
+    }
+
+    function showToast(msg, type = "khaki") {
+      const wrap = document.getElementById("toast-wrap");
+      const map = {
+        khaki: "bg-ink text-white",
+        safe: "bg-safe text-white",
+        warn: "bg-warn text-white",
+        danger: "bg-danger text-white"
+      };
+      const el = document.createElement("div");
+      el.className = `animate-toast px-4 py-3 rounded-2xl text-sm font-bold text-center shadow-float ${map[type] || map.khaki}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    function copyText(text, okMsg = "已複製到剪貼簿") {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast(okMsg, "safe");
+      } catch (e) {
+        showToast("複製失敗，請手動選取複製", "danger");
+      }
+    }
+
+    function compressPhoto(file, maxW = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =====================================================================
+    // 4. 初始狀態（含 12 種完整圖鑑 + 3 筆明確標註「範例」的測試個體）
+    // =====================================================================
+    function createInitialData() {
+      return {
+        options: JSON.parse(JSON.stringify(DEFAULT_OPTIONS)),
+        species: JSON.parse(JSON.stringify(BUILTIN_SPECIES_TEMPLATES)),
+        individuals: [
+          {
+            id: "ind_demo_dgf",
+            speciesId: "sp_dgf",
+            code: "範例-DGF01",
+            gender: "公",
+            stage: "L3",
+            container: "1400cc",
+            location: "溫控箱 20-23°C",
+            source: "自繁產房",
+            lastChange: offsetDate(96),
+            isDemo: true,
+            milestones: { prepupa: "", pupa: "", pupaWeight: "", eclosion: "", adultSize: "", feedingStart: "" },
+            logs: [
+              { id: "lg_d1", date: offsetDate(210), stage: "L2", weight: 14.2, substrate: "秀珍菌瓶", container: "800cc", note: "範例紀錄：入瓶適應良好", photo: "" },
+              { id: "lg_d2", date: offsetDate(150), stage: "L3", weight: 29.5, substrate: "秀珍菌瓶", container: "1200cc", note: "範例紀錄：順利轉三齡", photo: "" },
+              { id: "lg_d3", date: offsetDate(96), stage: "L3", weight: 36.8, substrate: "雲芝菌瓶", container: "1400cc", note: "範例紀錄：體態飽滿（目前已逾期換材供測試）", photo: "" }
+            ]
+          },
+          {
+            id: "ind_demo_dhh",
+            speciesId: "sp_dhh",
+            code: "範例-DHH01",
+            gender: "公",
+            stage: "L3",
+            container: "5L盒",
+            location: "溫控箱 20-23°C",
+            source: "購買",
+            lastChange: offsetDate(42),
+            isDemo: true,
+            milestones: { prepupa: "", pupa: "", pupaWeight: "", eclosion: "", adultSize: "", feedingStart: "" },
+            logs: [
+              { id: "lg_d4", date: offsetDate(165), stage: "L3", weight: 58.0, substrate: "發酵木屑", container: "2L圓罐", note: "範例紀錄：剛轉三齡", photo: "" },
+              { id: "lg_d5", date: offsetDate(102), stage: "L3", weight: 98.4, substrate: "發酵木屑", container: "5L盒", note: "範例紀錄：換 5L 盒並加 220 c.c. 水", photo: "" },
+              { id: "lg_d6", date: offsetDate(42), stage: "L3", weight: 124.5, substrate: "發酵木屑", container: "5L盒", note: "範例紀錄：持續增重中", photo: "" }
+            ]
+          },
+          {
+            id: "ind_demo_pm",
+            speciesId: "sp_pm",
+            code: "範例-PM01",
+            gender: "公",
+            stage: "L3",
+            container: "1100cc",
+            location: "溫控箱 20-23°C",
+            source: "自繁產房",
+            lastChange: offsetDate(86),
+            isDemo: true,
+            milestones: { prepupa: "", pupa: "", pupaWeight: "", eclosion: "", adultSize: "", feedingStart: "" },
+            logs: [
+              { id: "lg_d7", date: offsetDate(160), stage: "L2", weight: 8.6, substrate: "秀珍菌瓶", container: "800cc", note: "範例紀錄：入瓶穩定", photo: "" },
+              { id: "lg_d8", date: offsetDate(86), stage: "L3", weight: 16.4, substrate: "秀珍菌瓶", container: "1100cc", note: "範例紀錄：即將到期換材（4 天後）", photo: "" }
+            ]
+          }
+        ]
+      };
+    }
+
+    let appData = createInitialData();
+    let ui = {
+      tab: "home",          // 'home' | 'due' | 'settings'
+      view: "overview",     // 'overview' | 'species_detail' | 'individual_detail'
+      selectedSpeciesId: null,
+      selectedIndId: null,
+      returnView: "species_detail",
+      isAdmin: false,       // 預設媽媽安心模式
+      apiUrl: "",
+      lastSync: "",
+      isSyncing: false
+    };
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        showToast("本機空間已滿，建議同步至 Google 雲端", "warn");
+      }
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.species)) {
+            parsed.options = Object.assign(JSON.parse(JSON.stringify(DEFAULT_OPTIONS)), parsed.options || {});
+            appData = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      appData = createInitialData();
+      saveLocal();
+    }
+
+    // =====================================================================
+    // 5. 資料計算與查詢
+    // =====================================================================
+    function getSpecies(id) {
+      return appData.species.find(s => s.id === id) || null;
+    }
+    function getIndividual(id) {
+      return appData.individuals.find(i => i.id === id) || null;
+    }
+    function getSortedLogs(ind) {
+      return [...(ind.logs || [])].sort((a, b) => new Date(a.date) - new Date(b.date));
+    }
+    function getIndWeightStats(ind) {
+      const logs = getSortedLogs(ind).filter(l => l.weight !== "" && l.weight !== null && !isNaN(Number(l.weight)));
+      if (!logs.length) return { latest: null, delta: null, logs: [] };
+      const latest = Number(logs[logs.length - 1].weight);
+      const prev = logs.length > 1 ? Number(logs[logs.length - 2].weight) : null;
+      const delta = prev !== null ? Number((latest - prev).toFixed(1)) : null;
+      return { latest, delta, logs };
+    }
+    function getIndDueDays(ind) {
+      if (!isLarvaStage(ind.stage)) return 9999;
+      const sp = getSpecies(ind.speciesId);
+      const cycle = sp && Number(sp.cycleDays) ? Number(sp.cycleDays) : 60;
+      const logs = getSortedLogs(ind);
+      const lastDate = logs.length ? logs[logs.length - 1].date : ind.lastChange;
+      if (!lastDate) return 0;
+      return cycle - diffDays(lastDate);
+    }
+    function getSpeciesStats(spId) {
+      const inds = appData.individuals.filter(i => i.speciesId === spId);
+      let overdue = 0, soon = 0, maxW = null, maxWCode = "", maxGain = null, maxGainCode = "";
+      inds.forEach(ind => {
+        const d = getIndDueDays(ind);
+        if (d < 0) overdue++;
+        else if (d <= 7) soon++;
+        const ws = getIndWeightStats(ind);
+        if (ws.latest !== null && (maxW === null || ws.latest > maxW)) {
+          maxW = ws.latest; maxWCode = ind.code;
+        }
+        if (ws.delta !== null && ws.delta > 0 && (maxGain === null || ws.delta > maxGain)) {
+          maxGain = ws.delta; maxGainCode = ind.code;
+        }
+      });
+      return { total: inds.length, overdue, soon, maxW, maxWCode, maxGain, maxGainCode };
+    }
+    function getGlobalStats() {
+      let overdue = 0, soon = 0;
+      appData.individuals.forEach(ind => {
+        const d = getIndDueDays(ind);
+        if (d < 0) overdue++;
+        else if (d <= 7) soon++;
+      });
+      return { totalInds: appData.individuals.length, totalSpecies: appData.species.length, overdue, soon };
+    }
+    function renderDuePill(days) {
+      if (days === 9999) return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-mujiBg text-inkSub">非幼蟲期</span>`;
+      if (days < 0) return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-dangerSoft text-danger tabular-nums">已逾期 ${Math.abs(days)} 天</span>`;
+      if (days === 0) return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-dangerSoft text-danger">今天到期</span>`;
+      if (days <= 7) return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-warnSoft text-warn tabular-nums">${days} 天後換材</span>`;
+      return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-safeSoft text-safe tabular-nums">還有 ${days} 天</span>`;
+    }
+
+    // =====================================================================
+    // 6. 雲端同步（Google Apps Script）
+    // =====================================================================
+    async function syncFromCloud(showMsg = false) {
+      if (!ui.apiUrl) return false;
+      ui.isSyncing = true;
+      updateChrome();
+      try {
+        const sep = ui.apiUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${ui.apiUrl}${sep}action=getState&_t=${Date.now()}`, { method: "GET", redirect: "follow" });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error(json?.error || "格式錯誤");
+        if (json.state && Array.isArray(json.state.species)) {
+          json.state.options = Object.assign(JSON.parse(JSON.stringify(DEFAULT_OPTIONS)), json.state.options || {});
+          appData = json.state;
+          saveLocal();
+        }
+        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" });
+        ui.lastSync = now;
+        localStorage.setItem(LS_SYNC_KEY, now);
+        if (showMsg) showToast("已與 Google 雲端完成同步", "safe");
+        return true;
+      } catch (e) {
+        if (showMsg) showToast("雲端同步失敗，請檢查網址與權限", "danger");
+        return false;
+      } finally {
+        ui.isSyncing = false;
+        renderApp();
+      }
+    }
+
+    async function pushToCloud(photoBase64 = "", photoFilename = "") {
+      if (!ui.apiUrl) return { ok: true, offline: true };
+      try {
+        const res = await fetch(ui.apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
+          body: JSON.stringify({ action: "saveState", state: appData, photoBase64, photoFilename })
+        });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error(json?.error || "寫入失敗");
+        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" });
+        ui.lastSync = now;
+        localStorage.setItem(LS_SYNC_KEY, now);
+        updateChrome();
+        return json;
+      } catch (e) {
+        showToast("雲端寫入失敗，已暫存於本機", "warn");
+        return { ok: false };
+      }
+    }
+
+    // =====================================================================
+    // 7. 導覽與雙模式切換
+    // =====================================================================
+    function goHome() {
+      ui.tab = "home";
+      ui.view = "overview";
+      ui.selectedSpeciesId = null;
+      ui.selectedIndId = null;
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function switchTab(tab) {
+      ui.tab = tab;
+      if (tab === "home") ui.view = "overview";
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function openSpeciesDetail(spId) {
+      ui.tab = "home";
+      ui.view = "species_detail";
+      ui.selectedSpeciesId = spId;
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function openIndividualDetail(indId, returnView = "species_detail") {
+      const ind = getIndividual(indId);
+      if (!ind) return;
+      ui.tab = "home";
+      ui.view = "individual_detail";
+      ui.selectedIndId = indId;
+      ui.selectedSpeciesId = ind.speciesId;
+      ui.returnView = returnView;
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function getAdminPin() {
+      return localStorage.getItem(LS_PIN_KEY) || DEFAULT_PIN;
+    }
+    function applyModeBodyClass() {
+      document.body.classList.toggle("mom-mode", !ui.isAdmin);
+    }
+    function handleModeToggle() {
+      if (ui.isAdmin) {
+        ui.isAdmin = false;
+        localStorage.setItem(LS_ADMIN_KEY, "0");
+        applyModeBodyClass();
+        renderApp();
+        showToast("已切換為「👵 媽媽安心模式」（字體放大＋防誤刪）", "safe");
+      } else {
+        openPinDialog();
+      }
+    }
+    function openPinDialog() {
+      openDialog(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-extrabold text-ink">🛠️ 切換管理者模式</h3>
+          <button onclick="closeDialog()" class="w-8 h-8 rounded-full bg-mujiBg text-inkSub font-bold">✕</button>
+        </div>
+        <p class="text-sm text-inkSub">請輸入管理者密碼（預設 <strong class="tabular-nums text-ink">1234</strong>），進入後可編輯 12 種圖鑑 SOP、管理全站 6 大選項庫與刪除資料。</p>
+        <form id="pin-form" class="space-y-3">
+          <input id="pin-input" type="password" inputmode="numeric" maxlength="12" required placeholder="請輸入密碼" class="w-full px-4 py-3 rounded-tile border border-line bg-mujiBg text-center text-xl font-extrabold tracking-widest focus:outline-none focus:border-khaki" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="closeDialog()" class="py-2.5 rounded-tile bg-mujiBg font-bold text-inkSub">取消</button>
+            <button type="submit" class="py-2.5 rounded-tile bg-khaki text-white font-bold">確認進入</button>
+          </div>
+          <button type="button" onclick="enterAdmin()" class="w-full py-1.5 text-xs font-bold text-khaki underline">一鍵快速體驗管理者模式</button>
+        </form>
+      `);
+      setTimeout(() => document.getElementById("pin-input")?.focus(), 80);
+      document.getElementById("pin-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (document.getElementById("pin-input").value.trim() === getAdminPin()) enterAdmin();
+        else showToast("密碼不正確", "danger");
+      });
+    }
+    function enterAdmin() {
+      ui.isAdmin = true;
+      localStorage.setItem(LS_ADMIN_KEY, "1");
+      applyModeBodyClass();
+      closeDialog();
+      renderApp();
+      showToast("已進入「🛠️ 管理者模式」", "khaki");
+    }
+
+    // 補齊內建 12 種圖鑑範本（不覆蓋現有個體與自訂物種）
+    async function mergeBuiltinTemplates() {
+      let added = 0;
+      BUILTIN_SPECIES_TEMPLATES.forEach(tpl => {
+        const exists = appData.species.some(s => s.id === tpl.id || s.name === tpl.name);
+        if (!exists) {
+          appData.species.push(JSON.parse(JSON.stringify(tpl)));
+          added++;
+        }
+      });
+      saveLocal();
+      if (ui.apiUrl && added > 0) await pushToCloud();
+      renderApp();
+      if (added > 0) showToast(`已補齊 ${added} 種圖鑑範本！`, "safe");
+      else showToast("目前 12 種圖鑑範本已全部齊全", "safe");
+    }
+
+    // =====================================================================
+    // 8. 外框更新與主畫面分派
+    // =====================================================================
+    function updateChrome() {
+      const modeBtn = document.getElementById("btn-mode-toggle");
+      if (ui.isAdmin) {
+        modeBtn.className = "px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border border-khaki bg-khaki text-white transition-all flex items-center gap-1.5 shadow-sm";
+        modeBtn.textContent = "🛠️ 管理者模式";
+      } else {
+        modeBtn.className = "px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border border-safe/30 bg-safeSoft text-safe transition-all flex items-center gap-1.5 shadow-sm";
+        modeBtn.textContent = "👵 媽媽安心模式";
+      }
+
+      const dot = document.getElementById("cloud-dot");
+      const lbl = document.getElementById("cloud-label");
+      const syncBtn = document.getElementById("btn-top-sync");
+      if (ui.apiUrl) {
+        dot.className = "w-2 h-2 rounded-full bg-safe inline-block";
+        lbl.textContent = ui.isSyncing ? "正在同步..." : `已連線雲端${ui.lastSync ? ` (${ui.lastSync})` : ""}`;
+        syncBtn.classList.remove("hidden");
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-warn inline-block";
+        lbl.textContent = "本機儲存模式";
+        syncBtn.classList.add("hidden");
+      }
+
+      const gs = getGlobalStats();
+      const urgent = gs.overdue + gs.soon;
+      ["side-due-badge", "mob-due-badge"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = urgent;
+        el.classList.toggle("hidden", urgent === 0);
+      });
+
+      document.querySelectorAll(".side-nav").forEach(el => {
+        const active = el.dataset.nav === ui.tab;
+        el.className = `side-nav w-full flex items-center justify-between px-3.5 py-2.5 rounded-tile text-sm font-bold transition ${
+          active ? "bg-khakiSoft text-khakiDark" : "text-inkSub hover:bg-mujiBg"
+        }`;
+      });
+      document.querySelectorAll(".mob-nav").forEach(el => {
+        const active = el.dataset.nav === ui.tab;
+        el.className = `mob-nav relative flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition ${
+          active ? "bg-khakiSoft text-khakiDark" : "text-inkSub"
+        }`;
+      });
+
+      const sideSp = document.getElementById("side-species-list");
+      sideSp.innerHTML = appData.species.map(sp => {
+        const st = getSpeciesStats(sp.id);
+        const sel = ui.tab === "home" && ui.view !== "overview" && ui.selectedSpeciesId === sp.id;
+        return `
+          <button onclick="openSpeciesDetail('${sp.id}')"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-tile text-xs font-bold transition ${
+              sel ? "bg-khaki text-white" : "text-inkSub hover:bg-mujiBg"
+            }">
+            <span class="truncate flex items-center gap-1.5">
+              ${st.overdue > 0 ? `<span class="w-2 h-2 rounded-full bg-danger shrink-0"></span>` : ""}
+              <span class="truncate">${esc(sp.name)}</span>
+            </span>
+            <span class="tabular-nums px-1.5 py-0.5 rounded-full ${sel ? "bg-white/25 text-white" : "bg-mujiBg text-inkSub"}">${st.total}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderApp() {
+      updateChrome();
+      const main = document.getElementById("app-main");
+      if (ui.tab === "due") renderDuePage(main);
+      else if (ui.tab === "settings") renderSettingsPage(main);
+      else {
+        if (ui.view === "species_detail") renderSpeciesDetail(main, ui.selectedSpeciesId);
+        else if (ui.view === "individual_detail") renderIndividualDetail(main, ui.selectedIndId);
+        else renderHomeOverview(main);
+      }
+    }
+
+    // =====================================================================
+    // 9. 首頁（嚴格極簡規則）：上方 2 個大型統計框 + 下方大型昆蟲種類選擇卡
+    // =====================================================================
+    function renderHomeOverview(container) {
+      const gs = getGlobalStats();
+
+      container.innerHTML = `
+        <!-- 上方：只放兩個大型統計框框 -->
+        <section class="grid grid-cols-2 gap-4">
+          <div class="bg-white rounded-bento p-5 sm:p-7 border border-line shadow-bento flex flex-col justify-between gap-2">
+            <div class="text-xs sm:text-sm font-bold text-inkSub">總飼養數量</div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-4xl sm:text-5xl font-extrabold text-ink tabular-nums leading-none">${gs.totalInds}</span>
+              <span class="text-base sm:text-lg font-bold text-inkSub">隻</span>
+            </div>
+            <div class="text-xs sm:text-sm text-inkSub tabular-nums">共 ${gs.totalSpecies} 種昆蟲</div>
+          </div>
+
+          <button onclick="switchTab('due')"
+            class="text-left rounded-bento p-5 sm:p-7 border shadow-bento flex flex-col justify-between gap-2 transition hover:shadow-md ${
+              gs.overdue > 0 ? "bg-dangerSoft/75 border-danger/35" : "bg-white border-line"
+            }">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs sm:text-sm font-bold ${gs.overdue > 0 ? 'text-danger' : 'text-inkSub'}">已逾期換材</span>
+              <span class="text-xs font-bold ${gs.overdue > 0 ? 'text-danger' : 'text-inkSub/60'}">查看 →</span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-4xl sm:text-5xl font-extrabold tabular-nums leading-none ${gs.overdue > 0 ? 'text-danger' : 'text-safe'}">${gs.overdue}</span>
+              <span class="text-base sm:text-lg font-bold ${gs.overdue > 0 ? 'text-danger/80' : 'text-inkSub'}">隻</span>
+            </div>
+            <div class="text-xs sm:text-sm font-semibold ${gs.overdue > 0 ? 'text-danger/90' : 'text-safe'}">
+              ${gs.overdue > 0 ? "請優先處理換材" : "目前無逾期"}
+            </div>
+          </button>
+        </section>
+
+        <!-- 下方：大型昆蟲種類選擇卡（簡潔呈現，不顯示步驟與備註） -->
+        <section class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold text-ink">昆蟲種類</h1>
+            <div class="flex items-center gap-2">
+              ${ui.isAdmin ? `
+                <button onclick="mergeBuiltinTemplates()" class="px-3.5 py-2.5 rounded-tile bg-white border border-line hover:border-khaki text-xs sm:text-sm font-bold text-khakiDark shadow-sm transition">
+                  ↺ 補齊12種範本
+                </button>
+                <button onclick="openSpeciesDrawer()" class="px-4 py-2.5 rounded-tile bg-khaki hover:bg-khakiDark text-white text-sm font-bold shadow-sm transition">
+                  ＋ 新增種類
+                </button>
+              ` : ""}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${appData.species.map(sp => {
+              const st = getSpeciesStats(sp.id);
+              return `
+                <button onclick="openSpeciesDetail('${sp.id}')"
+                  class="group text-left bg-white hover:bg-khakiSoft/40 rounded-bento p-5 sm:p-6 border border-line hover:border-khaki/50 shadow-bento transition-all flex flex-col justify-between gap-4 min-h-[132px]">
+                  <div class="flex items-start justify-between gap-3 w-full">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        ${st.overdue > 0 ? `<span class="w-2.5 h-2.5 rounded-full bg-danger shrink-0" title="有逾期換材個體"></span>` : ""}
+                        <div class="text-lg sm:text-xl font-extrabold text-ink group-hover:text-khakiDark transition leading-snug truncate">${esc(sp.name)}</div>
+                      </div>
+                      <div class="text-xs sm:text-sm italic text-inkSub truncate mt-1">${esc(sp.sci || "")}</div>
+                    </div>
+                    <span class="w-9 h-9 rounded-full bg-mujiBg group-hover:bg-khaki group-hover:text-white text-inkSub flex items-center justify-center font-bold shrink-0 transition">→</span>
+                  </div>
+                  <div class="flex items-center gap-2 pt-2 border-t border-line/70 w-full">
+                    <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-mujiBg text-ink tabular-nums">${st.total} 隻</span>
+                    ${st.overdue > 0 ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-dangerSoft text-danger tabular-nums">逾期 ${st.overdue}</span>` : ""}
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    // =====================================================================
+    // 10. 種類專屬詳情頁（完整資訊、紀錄參考、加水量、純編號步驟、備註與個體清單）
+    // =====================================================================
+    function renderSpeciesDetail(container, spId) {
+      const sp = getSpecies(spId);
+      if (!sp) { goHome(); return; }
+      const st = getSpeciesStats(sp.id);
+      const inds = appData.individuals
+        .filter(i => i.speciesId === sp.id)
+        .sort((a, b) => getIndDueDays(a) - getIndDueDays(b));
+
+      const langBadge = (lang) => {
+        if (lang === "中") return "bg-safeSoft text-safe border-safe/20";
+        if (lang === "日") return "bg-dangerSoft text-danger border-danger/20";
+        return "bg-blue-50 text-blue-700 border-blue-200";
+      };
+
+      container.innerHTML = `
+        <!-- 頂部返回與標題 -->
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex flex-col gap-2">
+            <button onclick="goHome()" class="self-start px-3.5 py-2 rounded-tile bg-white border border-line hover:border-khaki text-sm font-bold text-ink shadow-sm transition">
+              ← 返回首頁
+            </button>
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-ink leading-tight">${esc(sp.name)}</h1>
+              <div class="text-xs sm:text-sm text-inkSub mt-1">
+                <span class="italic">${esc(sp.sci || "")}</span>
+                ${sp.jpName ? `<span class="mx-1.5 text-line">|</span><span>${esc(sp.jpName)}</span>` : ""}
+              </div>
+            </div>
+          </div>
+
+          ${ui.isAdmin ? `
+            <div class="flex items-center gap-2">
+              <button onclick="openSpeciesDrawer('${sp.id}')" class="px-4 py-2.5 rounded-tile bg-khaki text-white text-sm font-bold shadow-sm">
+                ✏️ 編輯 SOP
+              </button>
+              <button onclick="confirmDeleteSpecies('${sp.id}')" class="px-3.5 py-2.5 rounded-tile bg-dangerSoft text-danger text-sm font-bold">
+                刪除
+              </button>
+            </div>
+          ` : ""}
+        </div>
+
+        <!-- 兩張本種 Bento 統計大卡 -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-bento p-5 sm:p-6 border border-line shadow-bento flex flex-col justify-between gap-2">
+            <div class="text-xs sm:text-sm font-bold text-inkSub">本種飼養個體</div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-4xl sm:text-5xl font-extrabold text-ink tabular-nums leading-none">${st.total}</span>
+              <span class="text-lg font-bold text-inkSub">隻</span>
+            </div>
+            <div class="text-xs sm:text-sm text-inkSub tabular-nums">
+              已逾期 <strong class="${st.overdue > 0 ? 'text-danger' : 'text-safe'}">${st.overdue} 隻</strong>
+              <span class="mx-2 text-line">|</span>
+              7 天內到期 <strong class="${st.soon > 0 ? 'text-warn' : 'text-inkSub'}">${st.soon} 隻</strong>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-bento p-5 sm:p-6 border border-line shadow-bento flex flex-col justify-between gap-2.5">
+            <div class="text-xs sm:text-sm font-bold text-inkSub">成長紀錄焦點 · 目前最大體重</div>
+            <div class="flex items-baseline gap-2.5 flex-wrap">
+              <span class="text-4xl sm:text-5xl font-extrabold text-khaki tabular-nums leading-none">
+                ${st.maxW !== null ? st.maxW + ' g' : '--'}
+              </span>
+              ${st.maxWCode ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-khakiSoft text-khakiDark">${esc(st.maxWCode)}</span>` : ""}
+            </div>
+            <div>
+              ${st.maxGain !== null
+                ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-safeSoft text-safe tabular-nums">
+                     近期最大單次增重 +${st.maxGain} g（${esc(st.maxGainCode)}）
+                   </span>`
+                : `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-mujiBg text-inkSub">
+                     尚無多次增重紀錄
+                   </span>`
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- 🏆 紀錄參考與中/英/日飼養文章（可摺疊/展開） -->
+        ${(sp.recordSize || (sp.links && sp.links.length)) ? `
+          <details open class="bg-white rounded-bento border border-khaki/35 shadow-bento overflow-hidden">
+            <summary class="px-5 py-4 bg-khakiSoft/70 cursor-pointer flex items-center justify-between gap-2">
+              <span class="font-extrabold text-sm sm:text-base text-khakiDark">🏆 紀錄參考與中／日／英飼養文章</span>
+              <span class="text-xs font-bold text-khaki">點擊展開／收合 ▾</span>
+            </summary>
+            <div class="p-5 space-y-3.5">
+              ${sp.recordSize ? `
+                <div class="p-3.5 rounded-tile bg-khakiSoft/45 border border-khaki/20">
+                  <div class="text-xs font-bold text-khakiDark mb-1">最大紀錄／文獻體型</div>
+                  <div class="text-sm sm:text-base font-extrabold text-ink leading-snug">${esc(sp.recordSize)}</div>
+                  ${sp.recordNote ? `<div class="text-xs text-inkSub mt-1">${esc(sp.recordNote)}</div>` : ""}
+                </div>
+              ` : ""}
+              ${(sp.links && sp.links.length) ? `
+                <div class="flex flex-wrap gap-2">
+                  ${sp.links.map(lk => `
+                    <a href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer"
+                      class="inline-flex items-center gap-2 px-3 py-2 rounded-tile bg-mujiBg hover:bg-khakiSoft border border-line hover:border-khaki/40 text-xs sm:text-sm font-bold text-ink transition">
+                      <span class="px-1.5 py-0.5 rounded text-[11px] font-extrabold border ${langBadge(lk.lang)}">${esc(lk.lang)}</span>
+                      <span>${esc(lk.title)}</span>
+                      <span class="text-inkSub text-xs">↗</span>
+                    </a>
+                  `).join("")}
+                </div>
+              ` : ""}
+            </div>
+          </details>
+        ` : ""}
+
+        <!-- 4 格參數膠囊 -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="bg-white rounded-bento p-4 border border-line shadow-bento">
+            <div class="text-xs font-bold text-inkSub">🪵 建議換入食材</div>
+            <div class="text-base sm:text-lg font-extrabold text-ink mt-1.5">${esc(sp.food || "未設定")}</div>
+          </div>
+          <div class="bg-white rounded-bento p-4 border border-khaki/40 shadow-bento">
+            <div class="text-xs font-bold text-khakiDark">💧 加水量 (c.c.)</div>
+            <div class="text-sm sm:text-base font-extrabold text-khakiDark mt-1.5 leading-snug">${esc(sp.waterCC || "未設定")}</div>
+          </div>
+          <div class="bg-white rounded-bento p-4 border border-line shadow-bento">
+            <div class="text-xs font-bold text-inkSub">🌡️ 飼育溫度</div>
+            <div class="text-sm sm:text-base font-extrabold text-ink mt-1.5 leading-snug">${esc(sp.temp || "未設定")}</div>
+          </div>
+          <div class="bg-white rounded-bento p-4 border border-line shadow-bento">
+            <div class="text-xs font-bold text-inkSub">⏱️ 換材週期</div>
+            <div class="text-lg sm:text-xl font-extrabold text-ink mt-1.5 tabular-nums">${sp.cycleDays || 60} 天</div>
+          </div>
+        </section>
+
+        <!-- 更換木屑／換瓶操作步驟（純視覺編號，無 checkbox） -->
+        <section class="bg-white rounded-bento p-5 sm:p-6 border border-line shadow-bento space-y-3.5">
+          <h2 class="text-lg font-extrabold text-ink">📋 更換木屑／換瓶操作步驟</h2>
+          <ol class="space-y-2.5">
+            ${(sp.steps || []).length ? sp.steps.map((step, i) => `
+              <li class="flex items-start gap-3 p-3.5 rounded-tile bg-mujiBg/75 border border-line/70">
+                <span class="w-7 h-7 rounded-full bg-khaki text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">${i + 1}</span>
+                <span class="text-sm sm:text-base text-ink leading-relaxed">${esc(step)}</span>
+              </li>
+            `).join("") : `<li class="text-sm text-inkSub">尚未填寫操作步驟。</li>`}
+          </ol>
+        </section>
+
+        <!-- 飼養注意事項與備註（獨立醒目琥珀米色卡片） -->
+        <section class="bg-warnSoft rounded-bento p-5 sm:p-6 border border-warn/30 shadow-bento space-y-2">
+          <div class="text-sm font-extrabold text-warn">📝 飼養注意事項與備註</div>
+          <div class="text-sm sm:text-base text-ink leading-relaxed whitespace-pre-line">${esc(sp.notes || "尚未填寫備註。")}</div>
+        </section>
+
+        <!-- 本種個體名單 -->
+        <section class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg sm:text-xl font-extrabold text-ink">🐛 本種個體名單 (${inds.length})</h2>
+            <button onclick="openIndividualDrawer(null, '${sp.id}')" class="px-4 py-2.5 rounded-tile bg-khaki hover:bg-khakiDark text-white text-sm font-bold shadow-sm transition">
+              ＋ 新增個體
+            </button>
+          </div>
+          ${inds.length === 0 ? `
+            <div class="bg-white rounded-bento p-8 text-center border border-line text-inkSub text-sm">
+              此種類目前尚無個體紀錄，點擊右上角「＋ 新增個體」開始記錄。
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${inds.map(ind => renderIndividualCard(ind)).join("")}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderIndividualCard(ind) {
+      const ws = getIndWeightStats(ind);
+      const days = getIndDueDays(ind);
+      let deltaHtml = "";
+      if (ws.delta !== null) {
+        if (ws.delta > 0) deltaHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-safeSoft text-safe tabular-nums">+${ws.delta}g</span>`;
+        else if (ws.delta < 0) deltaHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-warnSoft text-warn tabular-nums">${ws.delta}g</span>`;
+        else deltaHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-mujiBg text-inkSub tabular-nums">±0g</span>`;
+      }
+      return `
+        <div class="bg-white rounded-bento p-5 border ${days < 0 ? 'border-danger/40' : 'border-line'} shadow-bento flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-lg font-extrabold text-ink tabular-nums">${esc(ind.code)}</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-mujiBg text-inkSub">${esc(ind.gender)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-khakiSoft text-khakiDark">${esc(ind.stage)}</span>
+              </div>
+              <div class="text-xs sm:text-sm text-inkSub space-y-0.5">
+                <div>📦 ${esc(ind.container || "未填容器")}</div>
+                <div>📍 ${esc(ind.location || "未填位置")}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-2xl font-extrabold text-khaki tabular-nums leading-none">
+                ${ws.latest !== null ? ws.latest + 'g' : '--'}
+              </div>
+              <div class="mt-1.5">${deltaHtml}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between py-2 px-3 rounded-tile bg-mujiBg/80">
+            <span class="text-xs font-semibold text-inkSub">換材倒數</span>
+            ${renderDuePill(days)}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="openQuickLogDrawer('${ind.id}')" class="py-2.5 px-2 rounded-tile bg-khaki hover:bg-khakiDark text-white text-xs sm:text-sm font-bold transition shadow-sm">
+              ＋ 換材／記體重
+            </button>
+            <button onclick="openIndividualDetail('${ind.id}', 'species_detail')" class="py-2.5 px-2 rounded-tile bg-mujiBg hover:bg-line text-ink text-xs sm:text-sm font-bold transition">
+              成長曲線
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =====================================================================
+    // 11. 個體詳情頁（原生 SVG 體重折線圖 + 變態關鍵紀錄 + 換材時間軸）
+    // =====================================================================
+    function renderIndividualDetail(container, indId) {
+      const ind = getIndividual(indId);
+      if (!ind) { goHome(); return; }
+      const sp = getSpecies(ind.speciesId);
+      const ws = getIndWeightStats(ind);
+      const days = getIndDueDays(ind);
+      const revLogs = [...(ind.logs || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+      const ms = ind.milestones || {};
+
+      const backFn = ui.returnView === "due" ? "switchTab('due')" : (sp ? `openSpeciesDetail('${sp.id}')` : "goHome()");
+      const backTxt = ui.returnView === "due" ? "← 返回待換材清單" : `← 返回「${sp ? esc(sp.name) : "種類"}」`;
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button onclick="${backFn}" class="px-3.5 py-2 rounded-tile bg-white border border-line text-sm font-bold text-ink shadow-sm">${backTxt}</button>
+          ${ui.isAdmin ? `
+            <div class="flex items-center gap-2">
+              <button onclick="openIndividualDrawer('${ind.id}')" class="px-3.5 py-2 rounded-tile bg-white border border-line text-xs sm:text-sm font-bold">編輯檔案</button>
+              <button onclick="confirmDeleteIndividual('${ind.id}')" class="px-3.5 py-2 rounded-tile bg-dangerSoft text-danger text-xs sm:text-sm font-bold">刪除個體</button>
+            </div>
+          ` : ""}
+        </div>
+
+        ${sp ? `
+          <details class="bg-khakiSoft border border-khaki/30 rounded-bento px-4 py-3">
+            <summary class="font-extrabold text-sm text-khakiDark cursor-pointer flex items-center justify-between">
+              <span>📋 查看「${esc(sp.name)}」換材步驟與加水量提醒</span>
+              <span class="text-xs">展開 ▾</span>
+            </summary>
+            <div class="mt-3 pt-3 border-t border-khaki/20 space-y-2 text-xs sm:text-sm text-ink">
+              <div><strong>💧 加水量：</strong>${esc(sp.waterCC)}</div>
+              <div><strong>🪵 建議食材：</strong>${esc(sp.food)}</div>
+              ${(sp.steps || []).map((s, i) => `<div>${i + 1}. ${esc(s)}</div>`).join("")}
+            </div>
+          </details>
+        ` : ""}
+
+        <section class="bg-white rounded-bento p-5 border border-line shadow-bento flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-2xl font-extrabold tabular-nums">${esc(ind.code)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-mujiBg text-inkSub">${esc(ind.gender)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-khakiSoft text-khakiDark">${esc(ind.stage)}</span>
+              ${renderDuePill(days)}
+            </div>
+            <div class="text-sm font-bold text-khaki">${sp ? esc(sp.name) : ""}</div>
+            <div class="text-xs sm:text-sm text-inkSub">📦 ${esc(ind.container || "-")} ｜ 📍 ${esc(ind.location || "-")} ｜ 來源：${esc(ind.source || "-")}</div>
+          </div>
+          <button onclick="openQuickLogDrawer('${ind.id}')" class="px-5 py-3 rounded-tile bg-khaki hover:bg-khakiDark text-white font-bold shadow-sm">
+            ＋ 換材／記體重
+          </button>
+        </section>
+
+        <!-- 原生 SVG 體重折線圖（支援滑鼠懸停與觸控點擊） -->
+        <section class="bg-white rounded-bento p-5 border border-line shadow-bento space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-extrabold text-ink">📈 體重成長折線圖</h2>
+            <span class="text-xs sm:text-sm font-bold text-khaki tabular-nums">最新 ${ws.latest !== null ? ws.latest + ' g' : '--'}</span>
+          </div>
+          <div class="relative w-full overflow-x-auto">
+            <div id="chart-tip" class="hidden absolute z-10 px-3 py-1.5 rounded-xl bg-ink text-white text-xs font-bold shadow-float pointer-events-none whitespace-nowrap"></div>
+            ${renderSvgChart(ws.logs)}
+          </div>
+        </section>
+
+        <!-- 變態關鍵紀錄 -->
+        <section class="bg-white rounded-bento p-5 border border-line shadow-bento space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-extrabold text-ink">🦋 變態關鍵紀錄</h2>
+            <button onclick="saveMilestones('${ind.id}')" class="px-3.5 py-1.5 rounded-tile bg-khaki text-white text-xs sm:text-sm font-bold">儲存紀錄</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+            <div><label class="font-bold text-inkSub">前蛹日</label><input id="ms-prepupa" type="date" value="${esc(ms.prepupa || '')}" class="mt-1 w-full px-3 py-2 rounded-xl bg-mujiBg border border-line" /></div>
+            <div><label class="font-bold text-inkSub">化蛹日</label><input id="ms-pupa" type="date" value="${esc(ms.pupa || '')}" class="mt-1 w-full px-3 py-2 rounded-xl bg-mujiBg border border-line" /></div>
+            <div><label class="font-bold text-inkSub">蛹重 (g)</label><input id="ms-pupaWeight" type="number" step="0.1" value="${esc(ms.pupaWeight || '')}" placeholder="22.5" class="mt-1 w-full px-3 py-2 rounded-xl bg-mujiBg border border-line tabular-nums" /></div>
+            <div><label class="font-bold text-inkSub">羽化日</label><input id="ms-eclosion" type="date" value="${esc(ms.eclosion || '')}" class="mt-1 w-full px-3 py-2 rounded-xl bg-mujiBg border border-line" /></div>
+            <div><label class="font-bold text-inkSub">成蟲尺寸 (mm)</label><input id="ms-adultSize" type="number" step="0.1" value="${esc(ms.adultSize || '')}" placeholder="78.5" class="mt-1 w-full px-3 py-2 rounded-xl bg-mujiBg border border-line tabular-nums" /></div>
+            <div><label class="font-bold text-inkSub">蟄伏開吃日</label><input id="ms-feedingStart" type="date" value="${esc(ms.feedingStart || '')}" class="mt-1 w-full px-3 py-2 rounded-xl bg-mujiBg border border-line" /></div>
+          </div>
+        </section>
+
+        <!-- 每次換材時間軸 -->
+        <section class="space-y-3">
+          <h2 class="text-base sm:text-lg font-extrabold text-ink">🪵 換材與體重時間軸 (${revLogs.length})</h2>
+          ${revLogs.length === 0 ? `<div class="bg-white rounded-bento p-8 text-center text-sm text-inkSub border border-line">尚無換材紀錄</div>` : revLogs.map((l, idx) => {
+            const prev = revLogs[idx + 1];
+            const d = prev && !isNaN(Number(l.weight)) && !isNaN(Number(prev.weight)) ? Number((Number(l.weight) - Number(prev.weight)).toFixed(1)) : null;
+            return `
+              <div class="bg-white rounded-bento p-4 sm:p-5 border border-line shadow-bento space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-sm sm:text-base tabular-nums">${esc(l.date)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-khakiSoft text-khakiDark">${esc(l.stage)}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-xl text-khaki tabular-nums">${l.weight}g</span>
+                    ${d !== null ? `<span class="text-xs font-bold tabular-nums ${d >= 0 ? 'text-safe' : 'text-warn'}">${d >= 0 ? '+' + d : d}g</span>` : ""}
+                    ${ui.isAdmin ? `<button onclick="deleteSingleLog('${ind.id}','${l.id}')" class="text-xs font-bold text-danger ml-1">刪除</button>` : ""}
+                  </div>
+                </div>
+                <div class="text-xs sm:text-sm text-inkSub">🪵 ${esc(l.substrate || "-")} ｜ 📦 ${esc(l.container || "-")}</div>
+                ${l.note ? `<div class="text-sm bg-mujiBg/80 p-3 rounded-xl text-ink">${esc(l.note)}</div>` : ""}
+                ${l.photo ? `<img src="${esc(l.photo)}" onclick="openLightbox('${esc(l.photo)}')" class="w-24 h-24 rounded-xl object-cover border border-line cursor-pointer" alt="換材照片" />` : ""}
+              </div>
+            `;
+          }).join("")}
+        </section>
+      `;
+    }
+
+    function renderSvgChart(logs) {
+      if (!logs || !logs.length) {
+        return `<div class="py-10 text-center text-xs sm:text-sm text-inkSub bg-mujiBg rounded-tile">新增體重紀錄後將自動繪製成長折線圖</div>`;
+      }
+      const w = 640, h = 230, padL = 46, padR = 28, padT = 32, padB = 34;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const vals = logs.map(l => Number(l.weight));
+      const maxV = Math.max(...vals);
+      const yMax = Math.max(maxV * 1.2, 10);
+
+      const pts = logs.map((l, i) => {
+        const x = logs.length === 1 ? padL + cw / 2 : padL + (i / (logs.length - 1)) * cw;
+        const y = padT + ch - (Number(l.weight) / yMax) * ch;
+        return { x, y, val: Number(l.weight), date: String(l.date), shortDate: String(l.date).slice(5), sub: l.substrate || "", isMax: Number(l.weight) === maxV };
+      });
+      const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const area = pts.length > 1 ? `${pts[0].x.toFixed(1)},${(padT + ch).toFixed(1)} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${(padT + ch).toFixed(1)}` : "";
+
+      const grids = [0, 0.33, 0.66, 1].map(r => {
+        const y = padT + ch - r * ch;
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E5E5EA" stroke-dasharray="4 4" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#8E8E93">${(yMax * r).toFixed(0)}g</text>
+        `;
+      }).join("");
+
+      const nodes = pts.map(p => {
+        const tipText = `${p.date}｜${p.val}g${p.sub ? "｜" + p.sub : ""}`;
+        return `
+          <g style="cursor:pointer"
+            onmouseenter="showChartTip(event,'${esc(tipText)}')"
+            onmouseleave="hideChartTip()"
+            onclick="showChartTip(event,'${esc(tipText)}')">
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="15" fill="transparent" />
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.isMax ? 6.5 : 5}" fill="${p.isMax ? '#2E7D5B' : '#8C7355'}" stroke="#fff" stroke-width="2.2" />
+            <text x="${p.x.toFixed(1)}" y="${(p.y - 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${p.isMax ? '#2E7D5B' : '#6E5941'}">${p.val}g</text>
+            <text x="${p.x.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#8E8E93">${p.shortDate}</text>
+          </g>
+        `;
+      }).join("");
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto min-w-[300px] block" role="img" aria-label="體重成長折線圖">
+          <defs>
+            <linearGradient id="bentoGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8C7355" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="#8C7355" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          ${grids}
+          ${area ? `<polygon points="${area}" fill="url(#bentoGrad)" />` : ""}
+          ${pts.length > 1 ? `<polyline points="${poly}" fill="none" stroke="#8C7355" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+          ${nodes}
+        </svg>
+      `;
+    }
+    function showChartTip(evt, text) {
+      const tip = document.getElementById("chart-tip");
+      if (!tip) return;
+      const rect = tip.parentElement.getBoundingClientRect();
+      tip.textContent = text;
+      tip.style.left = Math.min(Math.max(evt.clientX - rect.left, 70), rect.width - 100) + "px";
+      tip.style.top = Math.max(evt.clientY - rect.top - 38, 2) + "px";
+      tip.style.transform = "translateX(-50%)";
+      tip.classList.remove("hidden");
+    }
+    function hideChartTip() {
+      document.getElementById("chart-tip")?.classList.add("hidden");
+    }
+
+    async function saveMilestones(indId) {
+      const ind = getIndividual(indId);
+      if (!ind) return;
+      ind.milestones = {
+        prepupa: document.getElementById("ms-prepupa").value,
+        pupa: document.getElementById("ms-pupa").value,
+        pupaWeight: document.getElementById("ms-pupaWeight").value,
+        eclosion: document.getElementById("ms-eclosion").value,
+        adultSize: document.getElementById("ms-adultSize").value,
+        feedingStart: document.getElementById("ms-feedingStart").value
+      };
+      saveLocal();
+      if (ui.apiUrl) await pushToCloud();
+      showToast("已儲存變態關鍵紀錄", "safe");
+    }
+
+    function deleteSingleLog(indId, logId) {
+      openConfirmDialog("刪除紀錄", "確定要刪除這筆換材與體重紀錄嗎？", async () => {
+        const ind = getIndividual(indId);
+        if (!ind) return;
+        ind.logs = ind.logs.filter(l => l.id !== logId);
+        saveLocal();
+        if (ui.apiUrl) await pushToCloud();
+        renderApp();
+        showToast("已刪除該筆紀錄");
+      });
+    }
+
+    // =====================================================================
+    // 12. 待換材清單分頁
+    // =====================================================================
+    function renderDuePage(container) {
+      const overdue = [], soon = [];
+      appData.individuals.forEach(ind => {
+        const d = getIndDueDays(ind);
+        if (d < 0) overdue.push({ ind, days: d });
+        else if (d <= 7) soon.push({ ind, days: d });
+      });
+      overdue.sort((a, b) => a.days - b.days);
+      soon.sort((a, b) => a.days - b.days);
+
+      const renderGrp = (title, list, emptyMsg, isRed) => `
+        <section class="space-y-3">
+          <h2 class="text-base sm:text-lg font-extrabold ${isRed ? 'text-danger' : 'text-warn'}">${title} (${list.length})</h2>
+          ${list.length === 0 ? `<div class="bg-white rounded-bento p-6 text-center text-sm text-inkSub border border-line">${emptyMsg}</div>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${list.map(({ ind, days }) => {
+                const sp = getSpecies(ind.speciesId);
+                const ws = getIndWeightStats(ind);
+                return `
+                  <div class="bg-white rounded-bento p-5 border ${isRed ? 'border-danger/40' : 'border-warn/40'} shadow-bento flex flex-col justify-between gap-4">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-lg font-extrabold tabular-nums">${esc(ind.code)}</span>
+                          ${renderDuePill(days)}
+                        </div>
+                        <div class="text-sm font-bold text-khakiDark">${sp ? esc(sp.name) : ""}</div>
+                        <div class="text-xs sm:text-sm text-inkSub">💧 ${sp ? esc(sp.waterCC) : "-"}</div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <div class="text-2xl font-extrabold text-khaki tabular-nums">${ws.latest !== null ? ws.latest + 'g' : '--'}</div>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <button onclick="openQuickLogDrawer('${ind.id}')" class="py-2.5 rounded-tile bg-khaki text-white text-sm font-bold">立即換材</button>
+                      <button onclick="openIndividualDetail('${ind.id}', 'due')" class="py-2.5 rounded-tile bg-mujiBg text-ink text-sm font-bold">查看詳情</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </section>
+      `;
+
+      container.innerHTML = `
+        <div>
+          <h1 class="text-2xl font-extrabold text-ink">⏰ 待換材清單</h1>
+          <p class="text-sm text-inkSub mt-0.5">列出所有已逾期與 7 天內到期需要換材的幼蟲</p>
+        </div>
+        ${renderGrp("⚠️ 已逾期換材", overdue, "目前沒有逾期未換材的個體。", true)}
+        ${renderGrp("🕒 近期即將到期（7 天內）", soon, "未來 7 天內沒有即將到期的個體。", false)}
+      `;
+    }
+
+    // =====================================================================
+    // 13. 雲端與設定分頁（Apps Script 教學 + 全站 6 大選項庫 + 圖鑑與範例管理）
+    // =====================================================================
+    function renderSettingsPage(container) {
+      const shareUrl = ui.apiUrl
+        ? `${window.location.href.split("?")[0]}?api=${encodeURIComponent(ui.apiUrl)}&mode=mom`
+        : "";
+
+      container.innerHTML = `
+        <h1 class="text-2xl font-extrabold text-ink">☁️ 雲端與設定</h1>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Google 試算表雲端同步 -->
+          <section class="lg:col-span-2 bg-white rounded-bento p-5 sm:p-6 border border-line shadow-bento space-y-4">
+            <h2 class="text-lg font-extrabold text-ink">1. Google 試算表＋雲端硬碟同步</h2>
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold text-inkSub">Google Apps Script 網頁應用程式網址（/exec 結尾）</label>
+              <input id="api-url-input" type="url" value="${esc(ui.apiUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-4 py-3 rounded-tile border border-line bg-mujiBg text-sm focus:outline-none focus:border-khaki" />
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="saveAndTestApi()" class="flex-1 min-w-[160px] py-3 px-4 rounded-tile bg-khaki text-white text-sm font-bold">測試連線並同步</button>
+              <button onclick="confirmPushToCloud()" class="flex-1 min-w-[160px] py-3 px-4 rounded-tile bg-safe text-white text-sm font-bold">將目前本機資料匯入試算表</button>
+            </div>
+            ${shareUrl ? `
+              <div class="p-4 rounded-tile bg-safeSoft border border-safe/20 space-y-2">
+                <div class="text-sm font-extrabold text-safe">💌 給媽媽的專屬免設定連結（點開自動連線＋大字安心模式）</div>
+                <button onclick="copyText('${esc(shareUrl)}', '已複製給媽媽的專屬免設定連結！')" class="w-full py-2.5 rounded-tile bg-safe text-white text-sm font-bold">複製給媽媽的專屬免設定連結</button>
+              </div>
+            ` : ""}
+
+            <details class="rounded-tile bg-mujiBg border border-line p-4">
+              <summary class="font-extrabold text-sm text-ink cursor-pointer">📖 Google 雲端後端 5 分鐘設定教學與程式碼（點擊展開）</summary>
+              <div class="mt-3 space-y-2 text-xs sm:text-sm text-inkSub leading-relaxed">
+                <div><strong>1.</strong> 新增空白 Google 試算表 → 上方選單「擴充功能 → Apps Script」。</div>
+                <div><strong>2.</strong> 刪除預設程式碼，貼上下方程式碼並儲存。</div>
+                <div><strong>3.</strong> 右上角「部署 → 新增部署作業 → 網頁應用程式」→ 誰可以存取選「<strong>所有人</strong>」→ 授權完成。</div>
+                <div><strong>4.</strong> 複製產生的 <code>/exec</code> 網址貼回上方輸入框，按「測試連線並同步」。</div>
+                <button onclick="copyText(GAS_BACKEND_CODE, '已複製 Google Apps Script 後端程式碼！')" class="px-4 py-2 rounded-tile bg-khaki text-white text-xs font-bold">📋 一鍵複製程式碼</button>
+                <pre class="bg-[#1C1C1E] text-[#E5E5EA] p-3.5 rounded-xl text-[11px] overflow-auto max-h-56 leading-relaxed">${esc(GAS_BACKEND_CODE)}</pre>
+              </div>
+            </details>
+          </section>
+
+          <!-- 雙模式與管理者密碼 -->
+          <section class="bg-white rounded-bento p-5 sm:p-6 border border-line shadow-bento space-y-4">
+            <h2 class="text-lg font-extrabold text-ink">2. 媽媽安心模式與管理者密碼</h2>
+            <button onclick="handleModeToggle()" class="w-full py-3 rounded-tile bg-mujiBg hover:bg-line font-bold text-ink transition">
+              ${ui.isAdmin ? "切換回「👵 媽媽安心模式（大字防誤刪）」" : "切換至「🛠️ 管理者模式（預設密碼 1234）」"}
+            </button>
+            ${ui.isAdmin ? `
+              <div class="flex gap-2">
+                <input id="new-pin-input" type="text" inputmode="numeric" placeholder="輸入新管理者密碼" class="flex-1 px-3.5 py-2.5 rounded-tile border border-line bg-mujiBg text-sm" />
+                <button onclick="saveNewPin()" class="px-4 py-2.5 rounded-tile bg-khaki text-white text-sm font-bold shrink-0">更改密碼</button>
+              </div>
+            ` : ""}
+          </section>
+
+          <!-- 全站 6 大格子選項管理 -->
+          <section class="bg-white rounded-bento p-5 sm:p-6 border border-line shadow-bento space-y-4">
+            <h2 class="text-lg font-extrabold text-ink">3. 全站 6 大格子選項管理</h2>
+            <p class="text-xs sm:text-sm text-inkSub">可自由新增、改名或刪除：換入食材、飼育階段、容器規格、溫控/放置位置、性別、來源。</p>
+            ${ui.isAdmin ? `
+              <button onclick="openOptionManagerDrawer()" class="w-full py-3 rounded-tile bg-khaki text-white font-bold shadow-sm">⚙️ 開啟全站 6 大選項管理</button>
+            ` : `
+              <button onclick="openPinDialog()" class="w-full py-3 rounded-tile bg-mujiBg text-inkSub font-bold">🔐 需切換至管理者模式</button>
+            `}
+          </section>
+
+          <!-- 圖鑑與範例資料管理 -->
+          <section class="bg-white rounded-bento p-5 sm:p-6 border border-line shadow-bento space-y-3">
+            <h2 class="text-lg font-extrabold text-ink">4. 圖鑑與範例資料管理</h2>
+            <button onclick="mergeBuiltinTemplates()" class="w-full py-3 rounded-tile bg-khakiSoft text-khakiDark border border-khaki/30 font-bold text-sm">
+              ↺ 補齊內建 12 種圖鑑範本（保留現有個體）
+            </button>
+            <button onclick="confirmClearDemoIndividuals()" class="w-full py-3 rounded-tile bg-dangerSoft text-danger font-bold text-sm">
+              🗑️ 一鍵清空範例個體（從零開始記錄）
+            </button>
+          </section>
+
+          <!-- 匯出與匯入備份 -->
+          <section class="bg-white rounded-bento p-5 sm:p-6 border border-line shadow-bento space-y-3">
+            <h2 class="text-lg font-extrabold text-ink">5. 本機備份與匯出</h2>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button onclick="exportJSON()" class="py-3 rounded-tile bg-mujiBg hover:bg-line font-bold text-xs sm:text-sm">📤 JSON</button>
+              <label class="py-3 rounded-tile bg-mujiBg hover:bg-line font-bold text-xs sm:text-sm text-center cursor-pointer">
+                📥 匯入
+                <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+              </label>
+              <button onclick="exportCSV()" class="py-3 rounded-tile bg-mujiBg hover:bg-line font-bold text-xs sm:text-sm">📊 CSV</button>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    async function saveAndTestApi() {
+      const val = document.getElementById("api-url-input").value.trim();
+      ui.apiUrl = val;
+      localStorage.setItem(LS_API_KEY, val);
+      if (!val) { renderApp(); showToast("已清除雲端網址"); return; }
+      await syncFromCloud(true);
+    }
+    function confirmPushToCloud() {
+      if (!ui.apiUrl) { showToast("請先貼上並儲存 Apps Script 網址", "warn"); return; }
+      openConfirmDialog("匯入本機資料到試算表", "確定要將目前本機的 12 種圖鑑、個體紀錄與 6 大選項庫全部同步至 Google 試算表嗎？", async () => {
+        showToast("正在上傳至雲端...");
+        const res = await pushToCloud();
+        if (res.ok) showToast("已成功匯入 Google 試算表！", "safe");
+      });
+    }
+    function saveNewPin() {
+      const val = document.getElementById("new-pin-input").value.trim();
+      if (val.length < 2) { showToast("請輸入至少 2 碼密碼", "warn"); return; }
+      localStorage.setItem(LS_PIN_KEY, val);
+      document.getElementById("new-pin-input").value = "";
+      showToast("已更新管理者密碼", "safe");
+    }
+    function confirmClearDemoIndividuals() {
+      openConfirmDialog("一鍵清空範例個體", "這會移除所有標記為「範例」的測試個體（保留 12 種圖鑑與你自己新增的個體），確定嗎？", async () => {
+        appData.individuals = appData.individuals.filter(i => !i.isDemo && !String(i.code).startsWith("範例-"));
+        saveLocal();
+        if (ui.apiUrl) await pushToCloud();
+        renderApp();
+        showToast("已清空範例個體，可以從零開始記錄囉！", "safe");
+      });
+    }
+
+    // =====================================================================
+    // 14. 抽屜：全站 6 大格子選項管理
+    // =====================================================================
+    function openOptionManagerDrawer() {
+      if (!ui.isAdmin) { openPinDialog(); return; }
+      renderOptionManagerInner();
+      showDrawer();
+    }
+    function renderOptionManagerInner() {
+      document.getElementById("drawer-panel").innerHTML = `
+        <div class="px-5 py-4 bg-white border-b border-line flex items-center justify-between shrink-0">
+          <div>
+            <div class="font-extrabold text-base text-ink">⚙️ 全站 6 大格子選項管理</div>
+            <div class="text-xs text-inkSub">修改後立即套用至全站所有下拉選單與大按鈕</div>
+          </div>
+          <button onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-mujiBg text-inkSub font-bold">✕</button>
+        </div>
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+          ${OPTION_META.map(meta => {
+            const list = appData.options[meta.key] || [];
+            return `
+              <div class="bg-white rounded-bento p-4 border border-line space-y-2.5">
+                <div>
+                  <div class="font-extrabold text-sm text-ink">${meta.label}</div>
+                  <div class="text-xs text-inkSub">${meta.desc}</div>
+                </div>
+                <div class="space-y-2">
+                  ${list.map((item, idx) => `
+                    <div class="flex items-center gap-2">
+                      <input type="text" value="${esc(item)}" onchange="renameOpt('${meta.key}', ${idx}, this.value)"
+                        class="flex-1 px-3 py-2 rounded-xl border border-line bg-mujiBg/60 text-sm font-medium focus:outline-none focus:border-khaki" />
+                      <button onclick="deleteOpt('${meta.key}', ${idx})" class="px-2.5 py-2 rounded-xl bg-dangerSoft text-danger text-xs font-bold shrink-0">刪除</button>
+                    </div>
+                  `).join("")}
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <input id="opt-add-${meta.key}" type="text" placeholder="輸入新選項..." class="flex-1 px-3 py-2 rounded-xl border border-line bg-mujiBg text-sm" />
+                  <button onclick="addOpt('${meta.key}')" class="px-3.5 py-2 rounded-xl bg-khaki text-white text-xs font-bold shrink-0">＋ 新增</button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+          <button onclick="confirmResetAllOpts()" class="w-full py-3 rounded-tile bg-white border border-line text-inkSub text-sm font-bold">↺ 恢復預設選項庫</button>
+        </div>
+      `;
+    }
+    async function addOpt(key) {
+      const val = document.getElementById(`opt-add-${key}`).value.trim();
+      if (!val) return;
+      if (!appData.options[key].includes(val)) {
+        appData.options[key].push(val);
+        saveLocal(); if (ui.apiUrl) await pushToCloud();
+        renderOptionManagerInner(); renderApp();
+        showToast(`已新增「${val}」`, "safe");
+      }
+    }
+    async function renameOpt(key, idx, newVal) {
+      const t = newVal.trim();
+      if (!t) { renderOptionManagerInner(); return; }
+      appData.options[key][idx] = t;
+      saveLocal(); if (ui.apiUrl) await pushToCloud();
+      renderApp();
+      showToast("已更新選項", "safe");
+    }
+    async function deleteOpt(key, idx) {
+      if (appData.options[key].length <= 1) { showToast("至少需保留 1 個選項", "warn"); return; }
+      appData.options[key].splice(idx, 1);
+      saveLocal(); if (ui.apiUrl) await pushToCloud();
+      renderOptionManagerInner(); renderApp();
+      showToast("已刪除選項");
+    }
+    function confirmResetAllOpts() {
+      openConfirmDialog("恢復預設選項庫", "確定要將 6 大選項庫恢復為系統預設值嗎？", async () => {
+        appData.options = JSON.parse(JSON.stringify(DEFAULT_OPTIONS));
+        saveLocal(); if (ui.apiUrl) await pushToCloud();
+        renderOptionManagerInner(); renderApp();
+        showToast("已恢復預設選項庫", "safe");
+      });
+    }
+
+    // =====================================================================
+    // 15. 抽屜：新增／編輯種類（含方案 B 智慧助手：範本套用 + Google 搜尋 + 貼上自動拆解）
+    // =====================================================================
+    function openSpeciesDrawer(spId = null) {
+      if (!ui.isAdmin) { openPinDialog(); return; }
+      const sp = spId ? getSpecies(spId) : null;
+      const foods = appData.options.substrates || DEFAULT_OPTIONS.substrates;
+
+      document.getElementById("drawer-panel").innerHTML = `
+        <div class="px-5 py-4 bg-white border-b border-line flex items-center justify-between shrink-0">
+          <div class="font-extrabold text-base text-ink">${sp ? "✏️ 編輯種類 SOP" : "＋ 新增昆蟲種類"}</div>
+          <button onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-mujiBg text-inkSub font-bold">✕</button>
+        </div>
+
+        <form id="sp-form" class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+          <!-- 方案 B 智慧助手區（免 API Key） -->
+          <div class="bg-khakiSoft rounded-bento p-4 border border-khaki/30 space-y-3">
+            <div class="text-xs font-extrabold text-khakiDark">✨ 方案 B 智慧助手（免 API Key）</div>
+
+            <!-- 1. 下拉套用內建 12 種範本 -->
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-inkSub">從內建 12 種範本一鍵套用</label>
+              <select id="tpl-picker" onchange="applyTemplateToForm(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-white border border-khaki/30 text-sm font-bold text-ink">
+                <option value="">— 選擇範本自動填入欄位 —</option>
+                ${BUILTIN_SPECIES_TEMPLATES.map(t => `<option value="${t.id}">${esc(t.name)}（${esc(t.sci)}）</option>`).join("")}
+              </select>
+            </div>
+
+            <!-- 2. 一鍵開啟 Google 搜尋（中 / 日 / 英） -->
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-inkSub">一鍵開啟 Google 搜尋（依目前輸入的蟲名）</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="openGoogleSearch('zh')" class="py-2 rounded-xl bg-white border border-line hover:border-khaki text-xs font-bold text-safe">🔍 中文搜尋</button>
+                <button type="button" onclick="openGoogleSearch('ja')" class="py-2 rounded-xl bg-white border border-line hover:border-khaki text-xs font-bold text-danger">🔍 日文搜尋</button>
+                <button type="button" onclick="openGoogleSearch('en')" class="py-2 rounded-xl bg-white border border-line hover:border-khaki text-xs font-bold text-blue-700">🔍 英文搜尋</button>
+              </div>
+            </div>
+
+            <!-- 3. 貼上文章自動整理填入 -->
+            <details class="bg-white/80 rounded-xl border border-khaki/25 p-3">
+              <summary class="text-xs font-extrabold text-khakiDark cursor-pointer">📋 貼上文章自動整理填入（點擊展開）</summary>
+              <div class="mt-2.5 space-y-2">
+                <textarea id="raw-article-paste" rows="3" placeholder="貼上一整段飼養文章，系統將自動抓取溫度 (°C)、換材天數、加水量 (c.c.)、食材關鍵字、數字步驟與備註..." class="w-full px-3 py-2 rounded-xl bg-mujiBg border border-line text-xs"></textarea>
+                <button type="button" onclick="parseAndFillArticle()" class="w-full py-2 rounded-xl bg-khaki text-white text-xs font-bold">自動拆分填入</button>
+              </div>
+            </details>
+          </div>
+
+          <!-- 正式種類表單欄位 -->
+          <div class="bg-white rounded-bento p-4 border border-line space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">中文名稱 *</label>
+              <input id="sp-name" name="name" required value="${esc(sp?.name || '')}" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm font-bold" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">學名</label>
+                <input id="sp-sci" name="sci" value="${esc(sp?.sci || '')}" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">日文名</label>
+                <input id="sp-jpName" name="jpName" value="${esc(sp?.jpName || '')}" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">建議換入食材</label>
+                <select id="sp-food" name="food" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm font-bold">
+                  ${foods.map(f => `<option value="${esc(f)}" ${sp?.food === f ? 'selected' : ''}>${esc(f)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">換材週期 (天)</label>
+                <input id="sp-cycleDays" name="cycleDays" type="number" min="7" value="${sp?.cycleDays || 60}" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm tabular-nums" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">💧 加水量 (c.c.)</label>
+              <input id="sp-waterCC" name="waterCC" value="${esc(sp?.waterCC || '')}" placeholder="例如 每 1L 木屑加 180 c.c. 或 0 c.c.（菌瓶不額外加水）" class="w-full px-3 py-2.5 rounded-xl bg-khakiSoft/60 border border-khaki/30 text-sm font-bold text-khakiDark" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">🌡️ 飼育溫度</label>
+              <input id="sp-temp" name="temp" value="${esc(sp?.temp || '')}" placeholder="例如 20–24°C" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">🏆 最大紀錄／文獻體型</label>
+              <input id="sp-recordSize" name="recordSize" value="${esc(sp?.recordSize || '')}" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">操作步驟（每行一步，自動純編號顯示）</label>
+              <textarea id="sp-steps" name="steps" rows="4" class="w-full px-3 py-2 rounded-xl bg-mujiBg border border-line text-sm leading-relaxed">${esc((sp?.steps || []).join("\n"))}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">📝 飼養注意事項與備註</label>
+              <textarea id="sp-notes" name="notes" rows="3" class="w-full px-3 py-2 rounded-xl bg-warnSoft/60 border border-warn/30 text-sm leading-relaxed">${esc(sp?.notes || '')}</textarea>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-tile bg-khaki text-white font-extrabold shadow-sm">儲存種類資訊</button>
+        </form>
+      `;
+      showDrawer();
+
+      document.getElementById("sp-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const tplId = document.getElementById("tpl-picker").value;
+        const matchedTpl = BUILTIN_SPECIES_TEMPLATES.find(t => t.id === tplId);
+
+        const obj = {
+          id: sp ? sp.id : genId("sp"),
+          name: fd.get("name").trim(),
+          sci: fd.get("sci").trim(),
+          jpName: fd.get("jpName").trim(),
+          color: sp?.color || matchedTpl?.color || "#8C7355",
+          food: fd.get("food"),
+          waterCC: fd.get("waterCC").trim(),
+          temp: fd.get("temp").trim(),
+          cycleDays: Number(fd.get("cycleDays")) || 60,
+          recordSize: fd.get("recordSize").trim(),
+          recordNote: sp?.recordNote || matchedTpl?.recordNote || "",
+          steps: fd.get("steps").split("\n").map(s => s.trim()).filter(Boolean),
+          notes: fd.get("notes").trim(),
+          links: sp?.links || (matchedTpl ? JSON.parse(JSON.stringify(matchedTpl.links)) : [])
+        };
+        if (sp) Object.assign(sp, obj);
+        else appData.species.push(obj);
+        saveLocal();
+        if (ui.apiUrl) await pushToCloud();
+        closeDrawer();
+        renderApp();
+        showToast("已儲存種類資訊", "safe");
+      });
+    }
+
+    function applyTemplateToForm(tplId) {
+      const tpl = BUILTIN_SPECIES_TEMPLATES.find(t => t.id === tplId);
+      if (!tpl) return;
+      document.getElementById("sp-name").value = tpl.name;
+      document.getElementById("sp-sci").value = tpl.sci;
+      document.getElementById("sp-jpName").value = tpl.jpName || "";
+      document.getElementById("sp-food").value = tpl.food;
+      document.getElementById("sp-cycleDays").value = tpl.cycleDays;
+      document.getElementById("sp-waterCC").value = tpl.waterCC;
+      document.getElementById("sp-temp").value = tpl.temp;
+      document.getElementById("sp-recordSize").value = tpl.recordSize;
+      document.getElementById("sp-steps").value = (tpl.steps || []).join("\n");
+      document.getElementById("sp-notes").value = tpl.notes || "";
+      showToast(`已套用「${tpl.name}」範本！`, "safe");
+    }
+
+    function openGoogleSearch(lang) {
+      const name = document.getElementById("sp-name")?.value.trim();
+      const sci = document.getElementById("sp-sci")?.value.trim();
+      const jp = document.getElementById("sp-jpName")?.value.trim();
+      let q = "";
+      if (lang === "zh") q = `${name || sci || "甲蟲"} 飼養 紀錄`;
+      else if (lang === "ja") q = `${jp || sci || name || "クワガタ"} 飼育 ギネス レコード`;
+      else q = `${sci || name || "stag beetle"} breeding record care guide`;
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, "_blank", "noopener,noreferrer");
+    }
+
+    function parseAndFillArticle() {
+      const text = document.getElementById("raw-article-paste").value.trim();
+      if (!text) { showToast("請先貼上文字內容", "warn"); return; }
+
+      // 1. 抓取溫度 (°C)
+      const tempMatch = text.match(/(\d{1,2}\s*[~–\-－至到]\s*\d{1,2}\s*°?\s*[Cc℃]|\d{1,2}\s*°\s*[Cc℃])/);
+      if (tempMatch) document.getElementById("sp-temp").value = tempMatch[0].replace(/\s+/g, "");
+
+      // 2. 抓取換材週期 (天)
+      const dayMatch = text.match(/(\d{1,3})\s*天/);
+      if (dayMatch) document.getElementById("sp-cycleDays").value = Number(dayMatch[1]);
+
+      // 3. 抓取加水量 (c.c.)
+      const ccMatch = text.match(/(\d{1,4}\s*(?:[~–\-－]\s*\d{1,4})?\s*(?:c\.?c\.?|cc|ml))/i);
+      if (ccMatch) document.getElementById("sp-waterCC").value = `約 ${ccMatch[0]}`;
+
+      // 4. 關鍵字匹配預設食材
+      const foodSel = document.getElementById("sp-food");
+      if (text.includes("雲芝")) foodSel.value = "雲芝菌瓶";
+      else if (text.includes("秀珍")) foodSel.value = "秀珍菌瓶";
+      else if (text.includes("木屑")) foodSel.value = "發酵木屑";
+
+      // 5. 拆分數字編號段落為步驟，其餘放入備註
+      const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      const stepLines = [];
+      const noteLines = [];
+      lines.forEach(line => {
+        if (/^(\d+[\.\、\)\s]|[一二三四五六七八九十]+[\.\、])/.test(line)) {
+          stepLines.push(line.replace(/^(\d+[\.\、\)\s]+|[一二三四五六七八九十]+[\.\、]\s*)/, "").trim());
+        } else {
+          noteLines.push(line);
+        }
+      });
+
+      if (stepLines.length) document.getElementById("sp-steps").value = stepLines.join("\n");
+      if (noteLines.length) document.getElementById("sp-notes").value = noteLines.join("\n");
+      showToast("已自動拆分填入欄位，請確認後儲存！", "safe");
+    }
+
+    // =====================================================================
+    // 16. 抽屜：滑出式「＋ 換材／記體重」面板（三個大按鈕 + 拍照壓縮 + 即時增減）
+    // =====================================================================
+    let tempPhoto = "";
+    let pickedSub = "";
+
+    function openQuickLogDrawer(indId) {
+      const ind = getIndividual(indId);
+      if (!ind) return;
+      const sp = getSpecies(ind.speciesId);
+      const ws = getIndWeightStats(ind);
+      tempPhoto = "";
+
+      const subs = appData.options.substrates || DEFAULT_OPTIONS.substrates;
+      pickedSub = (sp && subs.includes(sp.food)) ? sp.food : subs[0];
+
+      document.getElementById("drawer-panel").innerHTML = `
+        <div class="px-5 py-4 bg-white border-b border-line flex items-center justify-between shrink-0">
+          <div>
+            <div class="font-extrabold text-base text-ink">換材／記體重 · <span class="tabular-nums">${esc(ind.code)}</span></div>
+            <div class="text-xs text-inkSub">${sp ? esc(sp.name) : ""}</div>
+          </div>
+          <button onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-mujiBg text-inkSub font-bold">✕</button>
+        </div>
+
+        <form id="ql-form" class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+          ${sp ? `
+            <div class="p-3.5 rounded-tile bg-khakiSoft border border-khaki/30 space-y-1 text-xs sm:text-sm">
+              <div class="font-extrabold text-khakiDark">💧 加水量：${esc(sp.waterCC)}</div>
+              ${sp.notes ? `<div class="text-inkSub line-clamp-2">📝 ${esc(sp.notes)}</div>` : ""}
+            </div>
+          ` : ""}
+
+          <div class="bg-white rounded-bento p-4 border border-line space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-inkSub">
+              <label for="ql-weight">本次新體重 (g) *</label>
+              <span class="tabular-nums">上次：${ws.latest !== null ? ws.latest + ' g' : '無'}</span>
+            </div>
+            <input id="ql-weight" name="weight" type="number" step="0.1" inputmode="decimal" required placeholder="0.0"
+              class="w-full py-3 rounded-tile bg-mujiBg text-center text-3xl font-extrabold text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-khaki" />
+            <div id="ql-delta" class="text-center text-sm font-extrabold min-h-[20px]"></div>
+          </div>
+
+          <div class="bg-white rounded-bento p-4 border border-line space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-inkSub">🪵 換入食材 *</span>
+              ${ui.isAdmin ? `<button type="button" onclick="openOptionManagerDrawer()" class="text-xs font-bold text-khaki">管理選項</button>` : ""}
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${subs.map(s => `
+                <button type="button" onclick="pickSub('${esc(s)}')" data-sub="${esc(s)}"
+                  class="sub-pill py-3 px-2 rounded-tile text-xs sm:text-sm font-extrabold border transition text-center ${
+                    s === pickedSub ? "bg-khaki text-white border-khaki shadow-sm" : "bg-mujiBg text-ink border-line"
+                  }">${esc(s)}</button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-bento p-4 border border-line grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">日期</label>
+              <input name="date" type="date" required value="${todayStr()}" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">飼育階段</label>
+              <select name="stage" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm">
+                ${(appData.options.stages || DEFAULT_OPTIONS.stages).map(st => `<option value="${esc(st)}" ${ind.stage === st ? 'selected' : ''}>${esc(st)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-bold text-inkSub mb-1">容器規格</label>
+              <select name="container" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm">
+                ${(appData.options.containers || DEFAULT_OPTIONS.containers).map(c => `<option value="${esc(c)}" ${ind.container === c ? 'selected' : ''}>${esc(c)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-bento p-4 border border-line space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">📷 拍照／上傳照片</label>
+              <input id="ql-photo" type="file" accept="image/*" class="w-full text-xs text-inkSub file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-khakiSoft file:text-khakiDark file:font-bold" />
+              <img id="ql-prev" class="hidden mt-2 w-24 h-24 rounded-xl object-cover border border-line" alt="預覽" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">備註</label>
+              <textarea name="note" rows="2" placeholder="例如：木屑微乾、活力很好..." class="w-full px-3 py-2 rounded-xl bg-mujiBg border border-line text-sm"></textarea>
+            </div>
+          </div>
+
+          <button id="ql-submit" type="submit" class="w-full py-3.5 rounded-tile bg-khaki hover:bg-khakiDark text-white font-extrabold text-base shadow-sm">
+            儲存本次紀錄
+          </button>
+        </form>
+      `;
+      showDrawer();
+
+      const wIn = document.getElementById("ql-weight");
+      const deltaEl = document.getElementById("ql-delta");
+      wIn.addEventListener("input", () => {
+        const v = parseFloat(wIn.value);
+        if (isNaN(v) || ws.latest === null) { deltaEl.innerHTML = ""; return; }
+        const diff = Number((v - ws.latest).toFixed(1));
+        if (diff > 0) deltaEl.innerHTML = `<span class="text-safe tabular-nums">🎉 較上次增加 +${diff} g</span>`;
+        else if (diff < 0) deltaEl.innerHTML = `<span class="text-warn tabular-nums">📉 較上次減少 ${diff} g</span>`;
+        else deltaEl.innerHTML = `<span class="text-inkSub tabular-nums">持平 ±0 g</span>`;
+      });
+
+      document.getElementById("ql-photo").addEventListener("change", async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+          tempPhoto = await compressPhoto(f);
+          const p = document.getElementById("ql-prev");
+          p.src = tempPhoto; p.classList.remove("hidden");
+        } catch (err) { showToast("照片處理失敗", "danger"); }
+      });
+
+      document.getElementById("ql-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("ql-submit");
+        btn.disabled = true; btn.textContent = "儲存中...";
+        const fd = new FormData(e.target);
+        const newW = Number(fd.get("weight"));
+        const newDate = fd.get("date");
+        const newStage = fd.get("stage");
+        const newContainer = fd.get("container");
+        const newLog = {
+          id: genId("lg"), date: newDate, stage: newStage, weight: newW,
+          substrate: pickedSub, container: newContainer, note: fd.get("note").trim(), photo: tempPhoto
+        };
+        ind.logs.push(newLog);
+        ind.stage = newStage;
+        ind.container = newContainer;
+        ind.lastChange = newDate;
+        saveLocal();
+        if (ui.apiUrl) {
+          const res = await pushToCloud(tempPhoto, `${ind.code}_${newDate}.jpg`);
+          if (res.ok && res.photoUrl) { newLog.photo = res.photoUrl; saveLocal(); }
+        }
+        closeDrawer(); renderApp();
+        showToast(`✅ 已記錄 ${ind.code}：${newW}g`, "safe");
+      });
+    }
+    function pickSub(s) {
+      pickedSub = s;
+      document.querySelectorAll(".sub-pill").forEach(b => {
+        const act = b.dataset.sub === s;
+        b.className = `sub-pill py-3 px-2 rounded-tile text-xs sm:text-sm font-extrabold border transition text-center ${
+          act ? "bg-khaki text-white border-khaki shadow-sm" : "bg-mujiBg text-ink border-line"
+        }`;
+      });
+    }
+
+    // =====================================================================
+    // 17. 抽屜：新增／編輯個體
+    // =====================================================================
+    function openIndividualDrawer(indId = null, defaultSpId = null) {
+      const ind = indId ? getIndividual(indId) : null;
+      const targetSp = ind?.speciesId || defaultSpId || (appData.species[0]?.id || "");
+      const opts = appData.options;
+
+      document.getElementById("drawer-panel").innerHTML = `
+        <div class="px-5 py-4 bg-white border-b border-line flex items-center justify-between shrink-0">
+          <div class="font-extrabold text-base text-ink">${ind ? "✏️ 編輯個體檔案" : "＋ 新增個體"}</div>
+          <button onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-mujiBg text-inkSub font-bold">✕</button>
+        </div>
+        <form id="ind-form" class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+          <div class="bg-white rounded-bento p-4 border border-line space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">個體編號 *</label>
+                <input name="code" required value="${esc(ind?.code || '')}" placeholder="例如 26A-01" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">性別</label>
+                <select name="gender" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm">
+                  ${(opts.genders || DEFAULT_OPTIONS.genders).map(g => `<option value="${esc(g)}" ${ind?.gender === g ? 'selected' : ''}>${esc(g)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">所屬種類</label>
+              <select name="speciesId" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm font-bold">
+                ${appData.species.map(s => `<option value="${s.id}" ${targetSp === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">飼育階段</label>
+                <select name="stage" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm">
+                  ${(opts.stages || DEFAULT_OPTIONS.stages).map(st => `<option value="${esc(st)}" ${(ind?.stage || "L1") === st ? 'selected' : ''}>${esc(st)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">上次換材日</label>
+                <input name="lastChange" type="date" value="${esc(ind?.lastChange || todayStr())}" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">容器規格</label>
+                <select name="container" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm">
+                  ${(opts.containers || DEFAULT_OPTIONS.containers).map(c => `<option value="${esc(c)}" ${ind?.container === c ? 'selected' : ''}>${esc(c)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-inkSub mb-1">個體來源</label>
+                <select name="source" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm">
+                  ${(opts.sources || DEFAULT_OPTIONS.sources).map(sr => `<option value="${esc(sr)}" ${ind?.source === sr ? 'selected' : ''}>${esc(sr)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-inkSub mb-1">溫控／放置位置</label>
+              <select name="location" class="w-full px-3 py-2.5 rounded-xl bg-mujiBg border border-line text-sm">
+                ${(opts.locations || DEFAULT_OPTIONS.locations).map(lc => `<option value="${esc(lc)}" ${ind?.location === lc ? 'selected' : ''}>${esc(lc)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-tile bg-khaki text-white font-extrabold shadow-sm">儲存個體檔案</button>
+        </form>
+      `;
+      showDrawer();
+
+      document.getElementById("ind-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const obj = {
+          id: ind ? ind.id : genId("ind"),
+          speciesId: fd.get("speciesId"),
+          code: fd.get("code").trim(),
+          gender: fd.get("gender"),
+          stage: fd.get("stage"),
+          container: fd.get("container"),
+          location: fd.get("location"),
+          source: fd.get("source"),
+          lastChange: fd.get("lastChange"),
+          isDemo: false,
+          milestones: ind?.milestones || { prepupa: "", pupa: "", pupaWeight: "", eclosion: "", adultSize: "", feedingStart: "" },
+          logs: ind?.logs || []
+        };
+        if (ind) Object.assign(ind, obj);
+        else appData.individuals.unshift(obj);
+        saveLocal();
+        if (ui.apiUrl) await pushToCloud();
+        closeDrawer(); renderApp();
+        showToast("已儲存個體檔案", "safe");
+      });
+    }
+
+    function confirmDeleteSpecies(spId) {
+      if (appData.individuals.some(i => i.speciesId === spId)) {
+        showToast("此種類仍有個體，請先刪除個體", "warn");
+        return;
+      }
+      openConfirmDialog("刪除種類", "確定要刪除此昆蟲種類與其圖鑑備註嗎？", async () => {
+        appData.species = appData.species.filter(s => s.id !== spId);
+        saveLocal(); if (ui.apiUrl) await pushToCloud();
+        goHome(); showToast("已刪除種類");
+      });
+    }
+    function confirmDeleteIndividual(indId) {
+      const ind = getIndividual(indId);
+      if (!ind) return;
+      const spId = ind.speciesId;
+      openConfirmDialog("刪除個體", `確定要刪除「${ind.code}」及其全部紀錄嗎？`, async () => {
+        appData.individuals = appData.individuals.filter(i => i.id !== indId);
+        saveLocal(); if (ui.apiUrl) await pushToCloud();
+        if (spId && getSpecies(spId)) openSpeciesDetail(spId); else goHome();
+        showToast("已刪除個體");
+      });
+    }
+
+    // =====================================================================
+    // 18. 通用視窗、燈箱與匯出匯入
+    // =====================================================================
+    function showDrawer() {
+      const b = document.getElementById("drawer-backdrop");
+      b.classList.remove("hidden"); b.classList.add("flex");
+    }
+    function closeDrawer() {
+      const b = document.getElementById("drawer-backdrop");
+      b.classList.add("hidden"); b.classList.remove("flex");
+    }
+    function openDialog(html) {
+      document.getElementById("dialog-panel").innerHTML = html;
+      const b = document.getElementById("dialog-backdrop");
+      b.classList.remove("hidden"); b.classList.add("flex");
+    }
+    function closeDialog() {
+      const b = document.getElementById("dialog-backdrop");
+      b.classList.add("hidden"); b.classList.remove("flex");
+    }
+    function openConfirmDialog(title, msg, onOk) {
+      openDialog(`
+        <h3 class="text-lg font-extrabold text-ink">${esc(title)}</h3>
+        <p class="text-sm text-inkSub">${esc(msg)}</p>
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button onclick="closeDialog()" class="py-2.5 rounded-tile bg-mujiBg font-bold text-inkSub">取消</button>
+          <button id="dlg-ok" class="py-2.5 rounded-tile bg-danger text-white font-bold">確定</button>
+        </div>
+      `);
+      document.getElementById("dlg-ok").addEventListener("click", () => { closeDialog(); onOk(); });
+    }
+    function openLightbox(url) {
+      document.getElementById("lightbox-img").src = url;
+      const lb = document.getElementById("lightbox");
+      lb.classList.remove("hidden"); lb.classList.add("flex");
+    }
+    function closeLightbox() {
+      const lb = document.getElementById("lightbox");
+      lb.classList.add("hidden"); lb.classList.remove("flex");
+    }
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `buglog_backup_${todayStr()}.json`;
+      a.click();
+      showToast("已匯出 JSON 備份", "safe");
+    }
+    function importJSON(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async (ev) => {
+        try {
+          const p = JSON.parse(ev.target.result);
+          if (!p || !Array.isArray(p.species)) throw new Error("格式不符");
+          p.options = Object.assign(JSON.parse(JSON.stringify(DEFAULT_OPTIONS)), p.options || {});
+          appData = p; saveLocal();
+          if (ui.apiUrl) await pushToCloud();
+          goHome(); showToast("已匯入 JSON 備份！", "safe");
+        } catch (err) { showToast("匯入失敗：檔案格式錯誤", "danger"); }
+      };
+      r.readAsText(f);
+    }
+    function exportCSV() {
+      const rows = [["個體編號", "種類", "性別", "日期", "階段", "體重(g)", "換入食材", "容器規格", "來源", "備註"]];
+      appData.individuals.forEach(ind => {
+        const sp = getSpecies(ind.speciesId);
+        (ind.logs || []).forEach(l => {
+          rows.push([ind.code, sp?.name || "", ind.gender, l.date, l.stage, l.weight, l.substrate, l.container, ind.source || "", l.note]);
+        });
+      });
+      const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `buglog_records_${todayStr()}.csv`;
+      a.click();
+      showToast("已匯出 CSV（相容 Excel 開啟）", "safe");
+    }
+
+    // =====================================================================
+    // 19. Google Apps Script 雲端後端程式碼
+    // =====================================================================
+    const GAS_BACKEND_CODE = `// 蟲誌 BugLog — Google Apps Script 雲端後端
+const SHEET_NAME = "BugLog_JSON_DB";
+const PHOTO_FOLDER = "BugLog_Photos";
+
+function getDbSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.appendRow(["updatedAt", "stateJson"]);
+  }
+  return sh;
+}
+
+function savePhotoToDrive_(base64Str, filename) {
+  if (!base64Str || !base64Str.includes("base64,")) return "";
+  const parts = base64Str.split("base64,");
+  const blob = Utilities.newBlob(Utilities.base64Decode(parts[1]), "image/jpeg", filename || ("bug_" + Date.now() + ".jpg"));
+  const folders = DriveApp.getFoldersByName(PHOTO_FOLDER);
+  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(PHOTO_FOLDER);
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return "https://drive.google.com/thumbnail?id=" + file.getId() + "&sz=w1000";
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  try {
+    const sh = getDbSheet_();
+    const lastRow = sh.getLastRow();
+    if (lastRow < 2) return jsonOut_({ ok: true, state: null });
+    const raw = sh.getRange(lastRow, 2).getValue();
+    return jsonOut_({ ok: true, state: raw ? JSON.parse(raw) : null });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err.message });
+  }
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    let photoUrl = "";
+    if (body.photoBase64) {
+      photoUrl = savePhotoToDrive_(body.photoBase64, body.photoFilename);
+    }
+    if (body.state) {
+      const sh = getDbSheet_();
+      sh.getRange(2, 1, 1, 2).setValues([[new Date().toISOString(), JSON.stringify(body.state)]]);
+    }
+    return jsonOut_({ ok: true, photoUrl: photoUrl });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err.message });
+  }
+}`;
+
+    // =====================================================================
+    // 20. 啟動初始化
+    // =====================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("api")) localStorage.setItem(LS_API_KEY, params.get("api"));
+      if (params.get("mode") === "mom") {
+        ui.isAdmin = false;
+        localStorage.setItem(LS_ADMIN_KEY, "0");
+      } else {
+        ui.isAdmin = localStorage.getItem(LS_ADMIN_KEY) === "1";
+      }
+
+      ui.apiUrl = localStorage.getItem(LS_API_KEY) || "";
+      ui.lastSync = localStorage.getItem(LS_SYNC_KEY) || "";
+
+      applyModeBodyClass();
+      loadLocal();
+      renderApp();
+
+      if (ui.apiUrl) await syncFromCloud(false);
+    });
+  </script>
+</body>
+</html>
