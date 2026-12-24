@@ -2,8 +2,16 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>蟲誌 BugLog — 京都職人編輯誌版</title>
+  <!-- PWA 獨立全螢幕與和紙狀態列設定 -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#F6F2E9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="蟲誌" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
@@ -80,6 +88,7 @@
       z-index: 80;
       background-color: #F6F2E9;
       border-bottom: 2px double var(--border-strong);
+      padding-top: env(safe-area-inset-top);
     }
 
     .header-inner {
@@ -2980,6 +2989,13 @@
     }
 
     bootApp();
+
+    // Register Service Worker safely for Standalone PWA (HTTPS / localhost only)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
   })();
   </script>
 </body>
